@@ -1,92 +1,117 @@
 
+# Database Caching for CNY Songs
 
-# YouTube API Quota Optimization Plan
+## Problem
+When the YouTube API quota is exceeded, the page displays an error state instead of showing the previously fetched songs. This results in a blank/error page for users until the quota resets.
 
-## Current Quota Consumption Analysis
+## Solution
+Implement database caching so that successful API responses are stored and served as a fallback when the YouTube API is unavailable.
 
-### API Cost Breakdown (per YouTube Data API v3)
+---
 
-| API Call | Cost per Call | Calls per Refresh |
-|----------|---------------|-------------------|
-| search.list | 100 units | 40 calls (20 queries x 2 pages) |
-| videos.list (statistics) | 1 unit | 40 calls (one per page) |
+## Architecture Overview
 
-### Total Cost Per Full Refresh
 ```text
-Search calls:     20 queries x 2 pages x 100 units = 4,000 units
-Statistics calls: 20 queries x 2 pages x 1 unit   =    40 units
-────────────────────────────────────────────────────────────────
-Total per refresh:                                  4,040 units
+┌─────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│   Frontend  │────▶│  Edge Function   │────▶│  YouTube API    │
+│             │     │                  │     │                 │
+└─────────────┘     └────────┬─────────┘     └─────────────────┘
+                             │                        │
+                             │  On Success:           │
+                             │  Save to DB            │
+                             ▼                        │
+                    ┌──────────────────┐              │
+                    │  Database Cache  │◀─────────────┘
+                    │  (cny_songs +    │   On Failure:
+                    │   cache_metadata)│   Return cached data
+                    └──────────────────┘
 ```
 
 ---
 
-## Refresh Interval Options
+## Database Changes
 
-| Refresh Interval | Refreshes/Day | Daily Usage | Buffer | Recommendation |
-|------------------|---------------|-------------|--------|----------------|
-| Every 3 hours    | 8             | 32,320 units| None   | Not viable |
-| Every 6 hours    | 4             | 16,160 units| None   | Not viable |
-| Every 8 hours    | 3             | 12,120 units| None   | Risky |
-| Every 12 hours   | 2             | 8,080 units | ~20%   | Safe choice |
-| Every 24 hours   | 1             | 4,040 units | ~60%   | Most conservative |
+### Table 1: `cny_songs`
+Stores individual video data for the song rankings.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | TEXT (PK) | YouTube video ID |
+| title | TEXT | Video title |
+| channel_title | TEXT | Channel name |
+| thumbnail | TEXT | Thumbnail URL |
+| published_at | TIMESTAMPTZ | Video publish date |
+| view_count | BIGINT | Number of views |
+| like_count | BIGINT | Number of likes |
+| comment_count | BIGINT | Number of comments |
+| updated_at | TIMESTAMPTZ | Last update timestamp |
+
+### Table 2: `cache_metadata`
+Tracks when the cache was last successfully updated.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | TEXT (PK) | Cache identifier (e.g., "cny_songs") |
+| last_updated | TIMESTAMPTZ | Last successful update time |
+
+### RLS Policies
+- Enable public read access (no authentication required for viewing)
+- No insert/update/delete from client (only edge function writes)
 
 ---
 
-## Recommended Configuration
+## Edge Function Changes
 
-### Option A: Safe and Functional (Recommended)
-**Refresh every 12 hours**
-- 2 refreshes per day = 8,080 units
-- Leaves ~1,920 units buffer for edge cases
-- Rankings update twice daily (morning and evening in Malaysia time)
+Update `supabase/functions/youtube-cny-songs/index.ts`:
 
-### Option B: Conservative
-**Refresh every 24 hours**  
-- 1 refresh per day = 4,040 units
-- Maximum buffer for quota safety
-- Rankings update once daily
+1. **On successful YouTube API response:**
+   - Upsert all videos to `cny_songs` table
+   - Update `cache_metadata` with current timestamp
+   - Return fresh data to client
+
+2. **On YouTube API failure (quota exceeded):**
+   - Fetch cached data from `cny_songs` table
+   - Return cached data with `lastUpdated` from `cache_metadata`
+   - Include a flag indicating data is from cache
+
+3. **Response structure:**
+```typescript
+{
+  videos: [...],
+  lastUpdated: "2026-01-28T...",
+  totalVideos: 164,
+  fromCache: boolean  // New field to indicate if data is cached
+}
+```
 
 ---
 
-## Technical Changes Required
+## Frontend Changes
 
 ### File: `src/hooks/useYouTubeVideos.ts`
+- Add `fromCache` to the response interface
+- No other changes needed (caching is handled server-side)
 
-Update the refresh interval from 6 hours to 12 hours:
-
-```text
-Current:  refetchInterval: 6 * 60 * 60 * 1000  (6 hours)
-Updated:  refetchInterval: 12 * 60 * 60 * 1000 (12 hours)
-
-Current:  staleTime: 3 * 60 * 60 * 1000  (3 hours)
-Updated:  staleTime: 6 * 60 * 60 * 1000  (6 hours)
-```
+### File: `src/components/dashboard/DashboardHeader.tsx`
+- Display an indicator when showing cached data
+- Show "Last updated X hours ago (cached)" when `fromCache` is true
 
 ---
 
-## Alternative: Reduce Quota Usage
+## Implementation Steps
 
-If you prefer more frequent updates (e.g., every 8 hours), we can reduce quota consumption by:
-
-1. **Reduce pagination to 1 page per query** (50 results instead of 100)
-   - Cuts search costs in half: 2,000 units instead of 4,000
-   - Total per refresh: ~2,040 units
-   - Allows 4 refreshes/day (every 6 hours)
-
-2. **Reduce to 15 high-priority queries** (instead of 20)
-   - Focus on the most productive searches
-   - Further reduces costs
+1. Create database migration with `cny_songs` and `cache_metadata` tables
+2. Add RLS policies for public read access
+3. Update edge function to:
+   - Save successful responses to database
+   - Fall back to cached data on API failures
+4. Update frontend to display cache status indicator
 
 ---
 
-## Summary
+## Benefits
 
-| Approach | Refresh Interval | Pages/Query | Queries | Cost/Refresh | Daily Usage |
-|----------|------------------|-------------|---------|--------------|-------------|
-| Current  | 6 hours          | 2           | 20      | 4,040        | 16,160 (over quota) |
-| Option A | 12 hours         | 2           | 20      | 4,040        | 8,080 (safe) |
-| Option B | 6 hours          | 1           | 20      | 2,040        | 8,160 (safe) |
-
-**My recommendation: Option A (12-hour refresh)** provides the best balance of comprehensive coverage (300-400 songs) while staying safely within the daily quota.
-
+- **No more blank pages** - Users always see the last successful ranking
+- **Graceful degradation** - API quota limits don't break the user experience
+- **Clear communication** - Users see when they're viewing cached data
+- **Efficient** - Database caching reduces redundant API calls
