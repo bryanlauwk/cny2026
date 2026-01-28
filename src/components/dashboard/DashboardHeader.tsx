@@ -1,13 +1,17 @@
 import { formatTimeAgo } from "@/lib/formatters";
+import { Badge } from "@/components/ui/badge";
+import { Database } from "lucide-react";
 
 interface DashboardHeaderProps {
   totalVideos: number;
   lastUpdated: string | null;
+  fromCache?: boolean;
 }
 
 export function DashboardHeader({
   totalVideos,
   lastUpdated,
+  fromCache = false,
 }: DashboardHeaderProps) {
   return (
     <header className="mb-8">
@@ -24,9 +28,20 @@ export function DashboardHeader({
           </p>
         </div>
         <div className="text-right text-sm text-muted-foreground">
-          <div className="font-medium">{totalVideos} videos tracked</div>
+          <div className="flex items-center justify-end gap-2">
+            <span className="font-medium">{totalVideos} videos tracked</span>
+            {fromCache && (
+              <Badge variant="secondary" className="gap-1 text-xs">
+                <Database className="h-3 w-3" />
+                Cached
+              </Badge>
+            )}
+          </div>
           {lastUpdated && (
-            <div>Updated {formatTimeAgo(lastUpdated)}</div>
+            <div>
+              Updated {formatTimeAgo(lastUpdated)}
+              {fromCache && " (from cache)"}
+            </div>
           )}
         </div>
       </div>
