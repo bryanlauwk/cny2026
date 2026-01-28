@@ -1,11 +1,51 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useYouTubeVideos } from "@/hooks/useYouTubeVideos";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { SongTable } from "@/components/dashboard/SongTable";
+import { LoadingState } from "@/components/dashboard/LoadingState";
+import { ErrorState } from "@/components/dashboard/ErrorState";
 
 const Index = () => {
+  const { data, isLoading, error, refetch, isFetching } = useYouTubeVideos();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container py-8">
+          <LoadingState />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container flex items-center justify-center py-16">
+          <ErrorState
+            message={error.message}
+            onRetry={() => refetch()}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen bg-background">
+      <div className="container py-8">
+        <DashboardHeader
+          totalVideos={data?.totalVideos || 0}
+          lastUpdated={data?.lastUpdated || null}
+          isLoading={isFetching}
+          onRefresh={() => refetch()}
+        />
+        {data?.videos && data.videos.length > 0 ? (
+          <SongTable videos={data.videos} />
+        ) : (
+          <div className="py-16 text-center text-muted-foreground">
+            No CNY 2026 songs found yet. Check back later!
+          </div>
+        )}
       </div>
     </div>
   );
