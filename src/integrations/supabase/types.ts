@@ -14,7 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      cache_metadata: {
+        Row: {
+          id: string
+          last_updated: string
+        }
+        Insert: {
+          id: string
+          last_updated?: string
+        }
+        Update: {
+          id?: string
+          last_updated?: string
+        }
+        Relationships: []
+      }
+      cny_songs: {
+        Row: {
+          channel_title: string
+          comment_count: number
+          id: string
+          like_count: number
+          published_at: string
+          thumbnail: string
+          title: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          channel_title: string
+          comment_count?: number
+          id: string
+          like_count?: number
+          published_at: string
+          thumbnail: string
+          title: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          channel_title?: string
+          comment_count?: number
+          id?: string
+          like_count?: number
+          published_at?: string
+          thumbnail?: string
+          title?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

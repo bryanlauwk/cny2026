@@ -16,6 +16,7 @@ interface YouTubeResponse {
   videos: YouTubeVideo[];
   lastUpdated: string;
   totalVideos: number;
+  fromCache: boolean;
 }
 
 export function useYouTubeVideos() {

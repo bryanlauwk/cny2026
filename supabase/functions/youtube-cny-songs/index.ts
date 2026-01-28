@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,8 +37,116 @@ interface YouTubeVideoStats {
   };
 }
 
+interface CachedSong {
+  id: string;
+  title: string;
+  channel_title: string;
+  thumbnail: string;
+  published_at: string;
+  view_count: number;
+  like_count: number;
+  comment_count: number;
+}
+
 // Helper function to add delay between requests
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Create Supabase client for caching
+function createSupabaseClient() {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  return createClient(supabaseUrl, supabaseServiceKey);
+}
+
+// Save videos to database cache
+async function saveToCache(videos: YouTubeVideo[]): Promise<void> {
+  const supabase = createSupabaseClient();
+  
+  // Transform videos for database format
+  const dbVideos = videos.map(v => ({
+    id: v.id,
+    title: v.title,
+    channel_title: v.channelTitle,
+    thumbnail: v.thumbnail,
+    published_at: v.publishedAt,
+    view_count: v.viewCount,
+    like_count: v.likeCount,
+    comment_count: v.commentCount,
+    updated_at: new Date().toISOString(),
+  }));
+
+  // Upsert videos in batches of 100
+  for (let i = 0; i < dbVideos.length; i += 100) {
+    const batch = dbVideos.slice(i, i + 100);
+    const { error } = await supabase
+      .from("cny_songs")
+      .upsert(batch, { onConflict: "id" });
+    
+    if (error) {
+      console.error("Error saving batch to cache:", error);
+    }
+  }
+
+  // Update cache metadata
+  const { error: metaError } = await supabase
+    .from("cache_metadata")
+    .upsert({ id: "cny_songs", last_updated: new Date().toISOString() }, { onConflict: "id" });
+
+  if (metaError) {
+    console.error("Error updating cache metadata:", metaError);
+  }
+
+  console.log(`Cached ${videos.length} videos to database`);
+}
+
+// Fetch cached videos from database
+async function fetchFromCache(): Promise<{ videos: YouTubeVideo[]; lastUpdated: string | null }> {
+  const supabase = createSupabaseClient();
+
+  // Fetch all cached songs
+  const { data: songs, error: songsError } = await supabase
+    .from("cny_songs")
+    .select("*")
+    .order("view_count", { ascending: false });
+
+  if (songsError) {
+    console.error("Error fetching cached songs:", songsError);
+    return { videos: [], lastUpdated: null };
+  }
+
+  // Fetch cache metadata
+  const { data: meta, error: metaError } = await supabase
+    .from("cache_metadata")
+    .select("last_updated")
+    .eq("id", "cny_songs")
+    .maybeSingle();
+
+  if (metaError) {
+    console.error("Error fetching cache metadata:", metaError);
+  }
+
+  // Transform database format to API format
+  const videos: YouTubeVideo[] = (songs || []).map((s: CachedSong) => ({
+    id: s.id,
+    title: s.title,
+    channelTitle: s.channel_title,
+    thumbnail: s.thumbnail,
+    publishedAt: s.published_at,
+    viewCount: s.view_count,
+    likeCount: s.like_count,
+    commentCount: s.comment_count,
+  }));
+
+  return {
+    videos,
+    lastUpdated: meta?.last_updated || null,
+  };
+}
+
+// Check if error is quota exceeded
+function isQuotaExceeded(errorBody: string): boolean {
+  return errorBody.includes("quotaExceeded") || errorBody.includes("dailyLimitExceeded");
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -51,9 +160,7 @@ serve(async (req) => {
     }
 
     // Optimized search queries - focused on high-yield Malaysian CNY terms
-    // Reduced to 20 queries to stay within quota while maximizing coverage
     const searchQueries = [
-      // Primary Malaysian CNY queries (highest yield)
       "新年歌 2026 马来西亚",
       "贺岁歌曲 2026 大马",
       "CNY 2026 Malaysia",
@@ -62,7 +169,6 @@ serve(async (req) => {
       "MY Astro CNY 2026",
       "马来西亚 贺岁MV 2026",
       "大马新年歌曲 2026",
-      // Malaysian CNY Artists (consolidated)
       "钟盛忠 2026 新年",
       "小薇 龚柯允 2026",
       "四叶草 Joyce Chu 2026",
@@ -71,7 +177,6 @@ serve(async (req) => {
       "阿牛 黄一飞 2026",
       "八大巨星 2026 贺岁",
       "3P 2026 新年歌",
-      // Malaysian Labels (consolidated)
       "Global Music Malaysia 2026 CNY",
       "南方唱片 2026 新年",
       "红人 Red People 2026 CNY",
@@ -80,12 +185,15 @@ serve(async (req) => {
 
     const allVideos: Map<string, YouTubeVideo> = new Map();
     let queryErrors = 0;
+    let quotaExceeded = false;
 
     // Process queries sequentially with delay to avoid rate limiting
     for (const query of searchQueries) {
+      if (quotaExceeded) break;
+
       let pageToken: string | undefined = undefined;
       let pagesSearched = 0;
-      const maxPages = 2; // Fetch up to 2 pages (100 results) per query
+      const maxPages = 2;
       
       while (pagesSearched < maxPages) {
         try {
@@ -95,7 +203,7 @@ serve(async (req) => {
           searchUrl.searchParams.set("type", "video");
           searchUrl.searchParams.set("maxResults", "50");
           searchUrl.searchParams.set("order", "viewCount");
-          searchUrl.searchParams.set("publishedAfter", "2025-10-01T00:00:00Z"); // Include late 2025 releases
+          searchUrl.searchParams.set("publishedAfter", "2025-10-01T00:00:00Z");
           searchUrl.searchParams.set("regionCode", "MY");
           searchUrl.searchParams.set("key", YOUTUBE_API_KEY);
           
@@ -108,6 +216,13 @@ serve(async (req) => {
           if (!searchResponse.ok) {
             const errorBody = await searchResponse.text();
             console.error(`Search failed for query: ${query}, status: ${searchResponse.status}, error: ${errorBody}`);
+            
+            if (isQuotaExceeded(errorBody)) {
+              console.log("YouTube API quota exceeded, falling back to cache");
+              quotaExceeded = true;
+              break;
+            }
+            
             queryErrors++;
             break;
           }
@@ -115,11 +230,9 @@ serve(async (req) => {
           const searchData = await searchResponse.json();
           const items: YouTubeSearchItem[] = searchData.items || [];
           
-          // Get next page token for pagination
           pageToken = searchData.nextPageToken;
           pagesSearched++;
 
-          // Get video IDs for statistics lookup
           const videoIds = items.map((item) => item.id.videoId).filter(Boolean);
           
           if (videoIds.length === 0) {
@@ -127,7 +240,6 @@ serve(async (req) => {
             continue;
           }
 
-          // Fetch statistics for these videos
           const statsUrl = new URL("https://www.googleapis.com/youtube/v3/videos");
           statsUrl.searchParams.set("part", "statistics");
           statsUrl.searchParams.set("id", videoIds.join(","));
@@ -136,7 +248,14 @@ serve(async (req) => {
           const statsResponse = await fetch(statsUrl.toString());
           
           if (!statsResponse.ok) {
+            const errorBody = await statsResponse.text();
             console.error(`Stats fetch failed, status: ${statsResponse.status}`);
+            
+            if (isQuotaExceeded(errorBody)) {
+              quotaExceeded = true;
+              break;
+            }
+            
             if (!pageToken) break;
             continue;
           }
@@ -148,7 +267,6 @@ serve(async (req) => {
             statsMap.set(stat.id, stat);
           }
 
-          // Combine search results with statistics
           for (const item of items) {
             const videoId = item.id.videoId;
             if (!videoId || allVideos.has(videoId)) continue;
@@ -167,10 +285,7 @@ serve(async (req) => {
             });
           }
           
-          // Stop pagination if no more pages
           if (!pageToken) break;
-          
-          // Small delay between pagination requests
           await delay(100);
         } catch (err) {
           console.error(`Error processing query ${query}:`, err);
@@ -179,8 +294,25 @@ serve(async (req) => {
         }
       }
       
-      // Delay between different queries to avoid rate limiting
       await delay(50);
+    }
+
+    // If quota exceeded and no videos fetched, return cached data
+    if (quotaExceeded && allVideos.size === 0) {
+      console.log("Returning cached data due to quota exceeded");
+      const cached = await fetchFromCache();
+      
+      return new Response(
+        JSON.stringify({
+          videos: cached.videos,
+          lastUpdated: cached.lastUpdated || new Date().toISOString(),
+          totalVideos: cached.videos.length,
+          fromCache: true,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
     console.log(`Processed ${searchQueries.length} queries with ${queryErrors} errors, found ${allVideos.size} unique videos`);
@@ -202,14 +334,11 @@ serve(async (req) => {
     
     const filteredVideos = Array.from(allVideos.values()).filter(video => {
       const titleLower = video.title.toLowerCase();
-      const channelLower = video.channelTitle.toLowerCase();
       
-      // Exclude if title contains any exclusion keyword
       if (excludeKeywords.some(kw => titleLower.includes(kw.toLowerCase()))) {
         return false;
       }
       
-      // Include if has Chinese characters OR matches include keywords
       const hasChineseChars = hasChinese(video.title);
       const matchesInclude = includeKeywords.some(kw => 
         video.title.includes(kw) || video.channelTitle.includes(kw)
@@ -223,11 +352,17 @@ serve(async (req) => {
 
     console.log(`Final filtered count: ${videos.length} Malaysian CNY songs`);
 
+    // Save to cache in background (don't await to avoid slowing response)
+    if (videos.length > 0) {
+      saveToCache(videos).catch(err => console.error("Background cache save failed:", err));
+    }
+
     return new Response(
       JSON.stringify({ 
         videos, 
         lastUpdated: new Date().toISOString(),
-        totalVideos: videos.length 
+        totalVideos: videos.length,
+        fromCache: false,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -235,6 +370,28 @@ serve(async (req) => {
     );
   } catch (error: unknown) {
     console.error("Error fetching YouTube data:", error);
+    
+    // Try to return cached data on any error
+    try {
+      const cached = await fetchFromCache();
+      if (cached.videos.length > 0) {
+        console.log("Returning cached data due to error");
+        return new Response(
+          JSON.stringify({
+            videos: cached.videos,
+            lastUpdated: cached.lastUpdated || new Date().toISOString(),
+            totalVideos: cached.videos.length,
+            fromCache: true,
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+    } catch (cacheError) {
+      console.error("Failed to fetch from cache:", cacheError);
+    }
+
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
       JSON.stringify({ error: errorMessage }),

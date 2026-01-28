@@ -36,6 +36,7 @@ const Index = () => {
         <DashboardHeader
           totalVideos={data?.totalVideos || 0}
           lastUpdated={data?.lastUpdated || null}
+          fromCache={data?.fromCache || false}
         />
         {data?.videos && data.videos.length > 0 ? (
           <SongTable videos={data.videos} />
