@@ -124,8 +124,35 @@ serve(async (req) => {
       }
     }
 
-    // Convert to array and sort by views
-    const videos = Array.from(allVideos.values()).sort(
+    // Filter for Malaysian CNY songs only
+    const excludeKeywords = [
+      "fireworks", "countdown", "parade", "BBC", "NBC", "news", "live stream",
+      "London", "Beijing", "Sydney", "Times Square", "New York", "celebration"
+    ];
+    
+    const hasChinese = (text: string) => /[\u4e00-\u9fff]/.test(text);
+    const includeKeywords = ["CNY", "新年", "賀歲", "Malaysia", "大马", "马来西亚", "Astro", "988", "贺岁", "春节"];
+    
+    const filteredVideos = Array.from(allVideos.values()).filter(video => {
+      const title = video.title.toLowerCase();
+      const channelTitle = video.channelTitle.toLowerCase();
+      
+      // Exclude if title contains any exclusion keyword
+      if (excludeKeywords.some(kw => title.includes(kw.toLowerCase()))) {
+        return false;
+      }
+      
+      // Include if has Chinese characters OR matches include keywords
+      const hasChineseChars = hasChinese(video.title);
+      const matchesInclude = includeKeywords.some(kw => 
+        video.title.includes(kw) || video.channelTitle.includes(kw)
+      );
+      
+      return hasChineseChars || matchesInclude;
+    });
+
+    // Sort by views
+    const videos = filteredVideos.sort(
       (a, b) => b.viewCount - a.viewCount
     );
 
