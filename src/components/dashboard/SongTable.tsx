@@ -1,4 +1,5 @@
-import { ExternalLink, Eye, ThumbsUp, MessageSquare } from "lucide-react";
+import { useState, useMemo } from "react";
+import { ExternalLink, Eye, ThumbsUp, MessageSquare, ChevronUp, ChevronDown } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -15,10 +16,60 @@ interface SongTableProps {
   videos: YouTubeVideo[];
 }
 
+type SortField = "views" | "likes" | "comments";
+type SortDirection = "asc" | "desc";
+
 export function SongTable({ videos }: SongTableProps) {
+  const [sortField, setSortField] = useState<SortField>("views");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+
+  const sortedVideos = useMemo(() => {
+    return [...videos].sort((a, b) => {
+      let aValue: number, bValue: number;
+      
+      switch (sortField) {
+        case "views":
+          aValue = a.viewCount;
+          bValue = b.viewCount;
+          break;
+        case "likes":
+          aValue = a.likeCount;
+          bValue = b.likeCount;
+          break;
+        case "comments":
+          aValue = a.commentCount;
+          bValue = b.commentCount;
+          break;
+      }
+      
+      return sortDirection === "desc" ? bValue - aValue : aValue - bValue;
+    });
+  }, [videos, sortField, sortDirection]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(prev => prev === "desc" ? "asc" : "desc");
+    } else {
+      setSortField(field);
+      setSortDirection("desc");
+    }
+  };
+
   const openVideo = (videoId: string) => {
     window.open(`https://www.youtube.com/watch?v=${videoId}`, "_blank");
   };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return null;
+    return sortDirection === "desc" 
+      ? <ChevronDown className="h-4 w-4" />
+      : <ChevronUp className="h-4 w-4" />;
+  };
+
+  const sortableHeaderClass = (field: SortField) =>
+    `cursor-pointer select-none transition-colors hover:text-foreground ${
+      sortField === field ? "text-foreground font-semibold" : ""
+    }`;
 
   return (
     <div className="rounded-lg border bg-card shadow-sm">
@@ -29,28 +80,40 @@ export function SongTable({ videos }: SongTableProps) {
             <TableHead className="w-32">Thumbnail</TableHead>
             <TableHead>Song Title</TableHead>
             <TableHead className="hidden md:table-cell">Channel</TableHead>
-            <TableHead className="text-right">
+            <TableHead 
+              className={`text-right ${sortableHeaderClass("views")}`}
+              onClick={() => handleSort("views")}
+            >
               <div className="flex items-center justify-end gap-1">
                 <Eye className="h-4 w-4" />
                 Views
+                <SortIcon field="views" />
               </div>
             </TableHead>
-            <TableHead className="hidden text-right sm:table-cell">
+            <TableHead 
+              className={`hidden text-right sm:table-cell ${sortableHeaderClass("likes")}`}
+              onClick={() => handleSort("likes")}
+            >
               <div className="flex items-center justify-end gap-1">
                 <ThumbsUp className="h-4 w-4" />
                 Likes
+                <SortIcon field="likes" />
               </div>
             </TableHead>
-            <TableHead className="hidden text-right lg:table-cell">
+            <TableHead 
+              className={`hidden text-right lg:table-cell ${sortableHeaderClass("comments")}`}
+              onClick={() => handleSort("comments")}
+            >
               <div className="flex items-center justify-end gap-1">
                 <MessageSquare className="h-4 w-4" />
                 Comments
+                <SortIcon field="comments" />
               </div>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {videos.map((video, index) => (
+          {sortedVideos.map((video, index) => (
             <TableRow
               key={video.id}
               className="cursor-pointer transition-colors hover:bg-muted/50"
