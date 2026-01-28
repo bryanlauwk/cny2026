@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { ExternalLink, Eye, ThumbsUp, MessageSquare, ChevronUp, ChevronDown } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Eye, ThumbsUp, MessageSquare, ChevronUp, ChevronDown, Play } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -55,9 +55,7 @@ export function SongTable({ videos }: SongTableProps) {
     }
   };
 
-  const openVideo = (videoId: string) => {
-    window.open(`https://www.youtube.com/watch?v=${videoId}`, "_blank");
-  };
+  const getVideoUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return null;
@@ -72,7 +70,7 @@ export function SongTable({ videos }: SongTableProps) {
     }`;
 
   return (
-    <div className="rounded-lg border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-2xl border bg-card shadow-lg shadow-primary/5">
       <Table>
         <TableHeader>
           <TableRow>
@@ -114,16 +112,12 @@ export function SongTable({ videos }: SongTableProps) {
         </TableHeader>
         <TableBody>
           {sortedVideos.map((video, index) => (
-            <TableRow
-              key={video.id}
-              className="cursor-pointer transition-colors hover:bg-muted/50"
-              onClick={() => openVideo(video.id)}
-            >
+            <TableRow key={video.id} className="group">
               <TableCell className="text-center font-bold text-lg">
                 {index + 1}
               </TableCell>
               <TableCell>
-                <div className="w-24 overflow-hidden rounded-md">
+                <div className="w-24 overflow-hidden rounded-xl">
                   <AspectRatio ratio={16 / 9}>
                     <img
                       src={video.thumbnail}
@@ -144,7 +138,15 @@ export function SongTable({ videos }: SongTableProps) {
                       {video.channelTitle}
                     </p>
                   </div>
-                  <ExternalLink className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+                  <a
+                    href={getVideoUrl(video.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Play className="h-4 w-4" />
+                  </a>
                 </div>
               </TableCell>
               <TableCell className="hidden md:table-cell">

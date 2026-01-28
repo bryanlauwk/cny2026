@@ -30,7 +30,7 @@ export function useYouTubeVideos() {
       
       return data;
     },
-    refetchInterval: 10 * 60 * 1000, // Auto-refresh every 10 minutes
-    staleTime: 5 * 60 * 1000, // Consider data stale after 5 minutes
+    refetchInterval: 6 * 60 * 60 * 1000, // Auto-refresh every 6 hours
+    staleTime: 3 * 60 * 60 * 1000, // Consider data stale after 3 hours
   });
 }
