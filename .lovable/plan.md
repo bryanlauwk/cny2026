@@ -1,104 +1,92 @@
 
-# Improvements to CNY 2026 Song Tracker
 
-## Overview
-Four main improvements to make the tracker more accurate, functional, and visually appealing:
-1. Better filtering for Malaysia-produced CNY songs only
-2. Fix YouTube link opening issue
-3. Remove refresh button and adjust to 6-hour auto-refresh
-4. Whimsical design refresh (no emojis)
+# YouTube API Quota Optimization Plan
 
----
+## Current Quota Consumption Analysis
 
-## 1. Backend: Improved Filtering Logic
-**File:** `supabase/functions/youtube-cny-songs/index.ts`
+### API Cost Breakdown (per YouTube Data API v3)
 
-Add keyword-based filtering to exclude irrelevant content:
+| API Call | Cost per Call | Calls per Refresh |
+|----------|---------------|-------------------|
+| search.list | 100 units | 40 calls (20 queries x 2 pages) |
+| videos.list (statistics) | 1 unit | 40 calls (one per page) |
 
-**Exclusion Keywords** (titles containing these will be filtered out):
-- "fireworks", "countdown", "parade", "BBC", "NBC", "news", "live stream"
-- "London", "Beijing", "Sydney", "Times Square", "New York"
-
-**Inclusion Requirement** (titles must contain at least one):
-- Chinese characters (detect using regex)
-- OR keywords: "CNY", "新年", "賀歲", "Malaysia", "大马", "马来西亚", "Astro", "988"
-
-**Updated Search Queries** (more specific):
-- Focus on Malaysian music channels and Chinese language terms
-- Remove generic "chinese new year" queries that attract news content
-
----
-
-## 2. Fix YouTube Link Issue
-**File:** `src/components/dashboard/SongTable.tsx`
-
-The current `window.open()` should work, but the preview iframe blocks external navigations. Change the link to open via an anchor tag with `target="_blank"` and `rel="noopener noreferrer"` instead of JavaScript click handler.
-
-**Solution:** Wrap the row content in an anchor tag or use a dedicated "Watch" button that opens the link properly.
-
----
-
-## 3. Remove Refresh Button + 6-Hour Auto-Refresh
-**Files:** 
-- `src/components/dashboard/DashboardHeader.tsx` - Remove button and simplify props
-- `src/hooks/useYouTubeVideos.ts` - Change interval to 6 hours
-- `src/pages/Index.tsx` - Remove refetch prop passing
-
-**Changes:**
-- Remove the refresh button entirely from the header
-- Change `refetchInterval` from 10 minutes to 6 hours (21,600,000 ms)
-- Update `staleTime` to 3 hours
-
----
-
-## 4. Whimsical Design Refresh
-**Files:**
-- `src/index.css` - New color palette with soft, playful tones
-- `src/components/dashboard/DashboardHeader.tsx` - Remove emoji, add decorative elements
-- `src/pages/Index.tsx` - Add subtle background pattern or gradient
-
-**Design Direction:**
-- Soft warm gradient background (cream to light peach)
-- Rounded corners and soft shadows
-- Playful typography with slightly larger, friendlier fonts
-- Decorative flourishes (CSS-based) instead of emojis
-- Accent color: warm coral/terracotta for CNY feel without being garish
-
-**Header Text Change:**
-- From: "🐴 CNY 2026 Song Tracker"
-- To: "CNY 2026 Song Tracker" with decorative underline or flourish
-
----
-
-## Technical Implementation
-
-### Edge Function Filter Logic
+### Total Cost Per Full Refresh
 ```text
-const excludeKeywords = ["fireworks", "countdown", "parade", "BBC", "NBC", "news", "London", "Beijing", "Sydney"];
-const includePatterns = [/[\u4e00-\u9fff]/, /CNY|Astro|988|Malaysia|大马/i];
-
-// Filter videos after fetching
-const filtered = videos.filter(video => {
-  const title = video.title.toLowerCase();
-  if (excludeKeywords.some(kw => title.includes(kw.toLowerCase()))) return false;
-  return includePatterns.some(pattern => pattern.test(video.title));
-});
-```
-
-### CSS Whimsical Additions
-```text
-- Background: linear-gradient(135deg, hsl(40, 30%, 97%) 0%, hsl(25, 40%, 95%) 100%)
-- Card shadows: soft, warm-tinted (0 4px 20px rgba(200, 150, 100, 0.1))
-- Border radius: increased to 12px for cards
-- Typography: slightly increased letter-spacing for headings
+Search calls:     20 queries x 2 pages x 100 units = 4,000 units
+Statistics calls: 20 queries x 2 pages x 1 unit   =    40 units
+────────────────────────────────────────────────────────────────
+Total per refresh:                                  4,040 units
 ```
 
 ---
 
-## Files to Modify
-1. `supabase/functions/youtube-cny-songs/index.ts` - Add filtering logic
-2. `src/components/dashboard/SongTable.tsx` - Fix link opening
-3. `src/components/dashboard/DashboardHeader.tsx` - Remove button, remove emoji
-4. `src/hooks/useYouTubeVideos.ts` - 6-hour refresh interval
-5. `src/pages/Index.tsx` - Simplified header props
-6. `src/index.css` - Whimsical color palette
+## Refresh Interval Options
+
+| Refresh Interval | Refreshes/Day | Daily Usage | Buffer | Recommendation |
+|------------------|---------------|-------------|--------|----------------|
+| Every 3 hours    | 8             | 32,320 units| None   | Not viable |
+| Every 6 hours    | 4             | 16,160 units| None   | Not viable |
+| Every 8 hours    | 3             | 12,120 units| None   | Risky |
+| Every 12 hours   | 2             | 8,080 units | ~20%   | Safe choice |
+| Every 24 hours   | 1             | 4,040 units | ~60%   | Most conservative |
+
+---
+
+## Recommended Configuration
+
+### Option A: Safe and Functional (Recommended)
+**Refresh every 12 hours**
+- 2 refreshes per day = 8,080 units
+- Leaves ~1,920 units buffer for edge cases
+- Rankings update twice daily (morning and evening in Malaysia time)
+
+### Option B: Conservative
+**Refresh every 24 hours**  
+- 1 refresh per day = 4,040 units
+- Maximum buffer for quota safety
+- Rankings update once daily
+
+---
+
+## Technical Changes Required
+
+### File: `src/hooks/useYouTubeVideos.ts`
+
+Update the refresh interval from 6 hours to 12 hours:
+
+```text
+Current:  refetchInterval: 6 * 60 * 60 * 1000  (6 hours)
+Updated:  refetchInterval: 12 * 60 * 60 * 1000 (12 hours)
+
+Current:  staleTime: 3 * 60 * 60 * 1000  (3 hours)
+Updated:  staleTime: 6 * 60 * 60 * 1000  (6 hours)
+```
+
+---
+
+## Alternative: Reduce Quota Usage
+
+If you prefer more frequent updates (e.g., every 8 hours), we can reduce quota consumption by:
+
+1. **Reduce pagination to 1 page per query** (50 results instead of 100)
+   - Cuts search costs in half: 2,000 units instead of 4,000
+   - Total per refresh: ~2,040 units
+   - Allows 4 refreshes/day (every 6 hours)
+
+2. **Reduce to 15 high-priority queries** (instead of 20)
+   - Focus on the most productive searches
+   - Further reduces costs
+
+---
+
+## Summary
+
+| Approach | Refresh Interval | Pages/Query | Queries | Cost/Refresh | Daily Usage |
+|----------|------------------|-------------|---------|--------------|-------------|
+| Current  | 6 hours          | 2           | 20      | 4,040        | 16,160 (over quota) |
+| Option A | 12 hours         | 2           | 20      | 4,040        | 8,080 (safe) |
+| Option B | 6 hours          | 1           | 20      | 2,040        | 8,160 (safe) |
+
+**My recommendation: Option A (12-hour refresh)** provides the best balance of comprehensive coverage (300-400 songs) while staying safely within the daily quota.
+
