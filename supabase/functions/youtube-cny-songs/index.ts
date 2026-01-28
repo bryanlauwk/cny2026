@@ -47,7 +47,7 @@ serve(async (req) => {
       throw new Error("YOUTUBE_API_KEY is not configured");
     }
 
-    // Search queries for Malaysian CNY 2026 songs
+    // Search queries for Malaysian CNY 2026 songs - expanded for more coverage
     const searchQueries = [
       "CNY 2026 Malaysia song",
       "新年歌 2026 马来西亚",
@@ -55,6 +55,14 @@ serve(async (req) => {
       "2026 chinese new year song malaysia",
       "astro CNY 2026",
       "988 新年歌 2026",
+      "马年新年歌 2026",
+      "贺岁专辑 2026 马来西亚",
+      "MY Astro 贺岁 2026",
+      "大马新年歌 2026",
+      "新年快乐 2026 MV 马来西亚",
+      "马来西亚 贺岁MV 2026",
+      "CNY MV 2026 Malaysia",
+      "chinese new year 2026 MV malaysia",
     ];
 
     const allVideos: Map<string, YouTubeVideo> = new Map();
@@ -65,7 +73,7 @@ serve(async (req) => {
       searchUrl.searchParams.set("part", "snippet");
       searchUrl.searchParams.set("q", query);
       searchUrl.searchParams.set("type", "video");
-      searchUrl.searchParams.set("maxResults", "25");
+      searchUrl.searchParams.set("maxResults", "50");
       searchUrl.searchParams.set("order", "viewCount");
       searchUrl.searchParams.set("publishedAfter", "2026-01-01T00:00:00Z");
       searchUrl.searchParams.set("regionCode", "MY");
