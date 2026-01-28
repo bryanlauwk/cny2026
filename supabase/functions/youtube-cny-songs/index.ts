@@ -67,7 +67,7 @@ serve(async (req) => {
       searchUrl.searchParams.set("type", "video");
       searchUrl.searchParams.set("maxResults", "25");
       searchUrl.searchParams.set("order", "viewCount");
-      searchUrl.searchParams.set("publishedAfter", "2025-01-01T00:00:00Z");
+      searchUrl.searchParams.set("publishedAfter", "2026-01-01T00:00:00Z");
       searchUrl.searchParams.set("regionCode", "MY");
       searchUrl.searchParams.set("key", YOUTUBE_API_KEY);
 
