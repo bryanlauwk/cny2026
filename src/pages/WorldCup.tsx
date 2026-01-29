@@ -110,6 +110,8 @@ export default function WorldCup() {
         champion={game.champion}
         runnerUp={game.runnerUp}
         semiFinalLosers={game.semiFinalLosers}
+        history={game.history}
+        totalRounds={game.totalRounds}
         onPlayAgain={game.resetGame}
         onGoHome={handleGoHome}
       />

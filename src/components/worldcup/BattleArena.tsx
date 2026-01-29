@@ -55,8 +55,8 @@ export function BattleArena({
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <header className="py-6 md:py-8 border-b">
-        <div className="container max-w-4xl text-center">
+      <header className="py-4 md:py-8 border-b safe-area-inset-top">
+        <div className="container max-w-4xl text-center px-4">
           <div className="inline-flex items-center gap-3 mb-2">
             <span className="w-6 h-px bg-border" />
             <span className="text-xs tracking-[0.3em] uppercase text-muted-foreground font-medium">
@@ -71,7 +71,7 @@ export function BattleArena({
       </header>
 
       {/* Battle area */}
-      <main className="flex-1 flex items-center justify-center py-8 px-4">
+      <main className="flex-1 flex items-center justify-center py-4 md:py-8 px-4">
         <div
           key={key}
           className={cn(
@@ -79,51 +79,55 @@ export function BattleArena({
             "animate-fade-in"
           )}
         >
-          {/* Cards container */}
-          <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-8">
-            {/* Left card */}
-            <SongCard
-              song={match.song1}
-              onSelect={() => handleSelect(match.song1)}
-              isSelected={selectedId === match.song1.id}
-              isLoser={selectedId !== null && selectedId !== match.song1.id}
-              disabled={isAnimating}
-              position="left"
-            />
+          {/* Cards container - stack on mobile, side by side on desktop */}
+          <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
+            {/* Left/Top card */}
+            <div className="w-full max-w-[320px] md:w-auto">
+              <SongCard
+                song={match.song1}
+                onSelect={() => handleSelect(match.song1)}
+                isSelected={selectedId === match.song1.id}
+                isLoser={selectedId !== null && selectedId !== match.song1.id}
+                disabled={isAnimating}
+                position="left"
+              />
+            </div>
 
             {/* VS indicator */}
-            <div className="flex-shrink-0 flex items-center justify-center">
-              <span className="text-2xl md:text-3xl font-light text-muted-foreground/50">
+            <div className="flex-shrink-0 flex items-center justify-center py-2 md:py-0">
+              <span className="text-xl md:text-3xl font-light text-muted-foreground/50">
                 VS
               </span>
             </div>
 
-            {/* Right card */}
-            <SongCard
-              song={match.song2}
-              onSelect={() => handleSelect(match.song2)}
-              isSelected={selectedId === match.song2.id}
-              isLoser={selectedId !== null && selectedId !== match.song2.id}
-              disabled={isAnimating}
-              position="right"
-            />
+            {/* Right/Bottom card */}
+            <div className="w-full max-w-[320px] md:w-auto">
+              <SongCard
+                song={match.song2}
+                onSelect={() => handleSelect(match.song2)}
+                isSelected={selectedId === match.song2.id}
+                isLoser={selectedId !== null && selectedId !== match.song2.id}
+                disabled={isAnimating}
+                position="right"
+              />
+            </div>
           </div>
 
-          {/* Prompt */}
-          <p className="mt-8 text-center text-sm text-muted-foreground">
+          {/* Prompt - hidden on mobile since touch is intuitive */}
+          <p className="mt-6 md:mt-8 text-center text-sm text-muted-foreground hidden md:block">
             点击选择你更喜欢的歌曲
           </p>
         </div>
       </main>
 
       {/* Progress footer */}
-      <footer className="py-6 border-t">
-        <div className="container max-w-4xl">
+      <footer className="py-4 md:py-6 border-t safe-area-inset-bottom">
+        <div className="container max-w-4xl px-4">
           <div className="flex items-center gap-4">
             <span className="text-xs text-muted-foreground whitespace-nowrap">
               进度
             </span>
-            <Progress value={progress} className="h-1.5 flex-1" />
+            <Progress value={progress} className="h-2 md:h-1.5 flex-1" />
             <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
               {completedMatches}/{totalMatches}
             </span>
