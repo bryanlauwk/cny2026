@@ -35,6 +35,7 @@ export type Database = {
           comment_count: number
           id: string
           like_count: number
+          previous_rank: number | null
           published_at: string
           thumbnail: string
           title: string
@@ -46,6 +47,7 @@ export type Database = {
           comment_count?: number
           id: string
           like_count?: number
+          previous_rank?: number | null
           published_at: string
           thumbnail: string
           title: string
@@ -57,6 +59,7 @@ export type Database = {
           comment_count?: number
           id?: string
           like_count?: number
+          previous_rank?: number | null
           published_at?: string
           thumbnail?: string
           title?: string

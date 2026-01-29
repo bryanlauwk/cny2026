@@ -10,6 +10,7 @@ export interface YouTubeVideo {
   viewCount: number;
   likeCount: number;
   commentCount: number;
+  rankChange?: number | null; // positive = moved up, negative = moved down, 0 = same, null = new
 }
 
 interface YouTubeResponse {

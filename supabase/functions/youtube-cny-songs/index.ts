@@ -16,6 +16,7 @@ interface YouTubeVideo {
   viewCount: number;
   likeCount: number;
   commentCount: number;
+  rankChange?: number | null;
 }
 
 interface YouTubeSearchItem {
@@ -46,6 +47,7 @@ interface CachedSong {
   view_count: number;
   like_count: number;
   comment_count: number;
+  previous_rank: number | null;
 }
 
 // Helper function to add delay between requests
@@ -58,12 +60,35 @@ function createSupabaseClient() {
   return createClient(supabaseUrl, supabaseServiceKey);
 }
 
-// Save videos to database cache
-async function saveToCache(videos: YouTubeVideo[]): Promise<void> {
+// Get current rankings from database
+async function getCurrentRankings(): Promise<Map<string, number>> {
+  const supabase = createSupabaseClient();
+  const rankMap = new Map<string, number>();
+
+  const { data: songs, error } = await supabase
+    .from("cny_songs")
+    .select("id, view_count")
+    .order("view_count", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching current rankings:", error);
+    return rankMap;
+  }
+
+  // Assign ranks based on current view count order
+  (songs || []).forEach((song, index) => {
+    rankMap.set(song.id, index + 1);
+  });
+
+  return rankMap;
+}
+
+// Save videos to database cache with rank tracking
+async function saveToCache(videos: YouTubeVideo[], previousRanks: Map<string, number>): Promise<void> {
   const supabase = createSupabaseClient();
   
-  // Transform videos for database format
-  const dbVideos = videos.map(v => ({
+  // Transform videos for database format, including the new rank as previous_rank
+  const dbVideos = videos.map((v, index) => ({
     id: v.id,
     title: v.title,
     channel_title: v.channelTitle,
@@ -72,6 +97,7 @@ async function saveToCache(videos: YouTubeVideo[]): Promise<void> {
     view_count: v.viewCount,
     like_count: v.likeCount,
     comment_count: v.commentCount,
+    previous_rank: index + 1, // Store current rank for next comparison
     updated_at: new Date().toISOString(),
   }));
 
@@ -103,7 +129,7 @@ async function saveToCache(videos: YouTubeVideo[]): Promise<void> {
 async function fetchFromCache(): Promise<{ videos: YouTubeVideo[]; lastUpdated: string | null }> {
   const supabase = createSupabaseClient();
 
-  // Fetch all cached songs
+  // Fetch all cached songs with previous_rank
   const { data: songs, error: songsError } = await supabase
     .from("cny_songs")
     .select("*")
@@ -125,17 +151,27 @@ async function fetchFromCache(): Promise<{ videos: YouTubeVideo[]; lastUpdated: 
     console.error("Error fetching cache metadata:", metaError);
   }
 
-  // Transform database format to API format
-  const videos: YouTubeVideo[] = (songs || []).map((s: CachedSong) => ({
-    id: s.id,
-    title: s.title,
-    channelTitle: s.channel_title,
-    thumbnail: s.thumbnail,
-    publishedAt: s.published_at,
-    viewCount: s.view_count,
-    likeCount: s.like_count,
-    commentCount: s.comment_count,
-  }));
+  // Transform database format to API format with rank change calculation
+  const videos: YouTubeVideo[] = (songs || []).map((s: CachedSong, index: number) => {
+    const currentRank = index + 1;
+    let rankChange: number | null = null;
+
+    if (s.previous_rank !== null) {
+      rankChange = s.previous_rank - currentRank; // Positive = improved, negative = dropped
+    }
+
+    return {
+      id: s.id,
+      title: s.title,
+      channelTitle: s.channel_title,
+      thumbnail: s.thumbnail,
+      publishedAt: s.published_at,
+      viewCount: s.view_count,
+      likeCount: s.like_count,
+      commentCount: s.comment_count,
+      rankChange,
+    };
+  });
 
   return {
     videos,
@@ -158,6 +194,9 @@ serve(async (req) => {
     if (!YOUTUBE_API_KEY) {
       throw new Error("YOUTUBE_API_KEY is not configured");
     }
+
+    // Get current rankings before fetching new data
+    const previousRanks = await getCurrentRankings();
 
     // Optimized search queries - focused on high-yield Malaysian CNY terms
     const searchQueries = [
@@ -348,13 +387,30 @@ serve(async (req) => {
     });
 
     // Sort by views descending
-    const videos = filteredVideos.sort((a, b) => b.viewCount - a.viewCount);
+    const sortedVideos = filteredVideos.sort((a, b) => b.viewCount - a.viewCount);
+
+    // Calculate rank changes
+    const videos: YouTubeVideo[] = sortedVideos.map((video, index) => {
+      const currentRank = index + 1;
+      const previousRank = previousRanks.get(video.id);
+      
+      let rankChange: number | null = null;
+      if (previousRank !== undefined) {
+        rankChange = previousRank - currentRank; // Positive = moved up, negative = dropped
+      }
+      // null means new entry (no previous rank)
+
+      return {
+        ...video,
+        rankChange,
+      };
+    });
 
     console.log(`Final filtered count: ${videos.length} Malaysian CNY songs`);
 
     // Save to cache in background (don't await to avoid slowing response)
     if (videos.length > 0) {
-      saveToCache(videos).catch(err => console.error("Background cache save failed:", err));
+      saveToCache(videos, previousRanks).catch(err => console.error("Background cache save failed:", err));
     }
 
     return new Response(
