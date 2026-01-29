@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { YouTubeVideo } from "@/hooks/useYouTubeVideos";
 import { cn } from "@/lib/utils";
+import { formatNumber } from "@/lib/formatters";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Play, X } from "lucide-react";
+import { Play, X, Eye } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -119,9 +120,15 @@ export function SongCard({
           )}>
             {song.title}
           </h3>
-          <p className="mt-1 text-sm md:text-sm text-muted-foreground truncate">
-            {song.channelTitle}
-          </p>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground truncate flex-1">
+              {song.channelTitle}
+            </p>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground flex-shrink-0">
+              <Eye className="w-3 h-3" />
+              <span className="tabular-nums">{formatNumber(song.viewCount)}</span>
+            </div>
+          </div>
         </div>
       </button>
 
