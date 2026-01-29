@@ -356,38 +356,110 @@ serve(async (req) => {
 
     console.log(`Processed ${searchQueries.length} queries with ${queryErrors} errors, found ${allVideos.size} unique videos`);
 
-    // Filter for Malaysian CNY songs only
+    // === FILTERING CONFIGURATION ===
+    
+    // Expanded exclude keywords for better filtering
     const excludeKeywords = [
-      "fireworks", "countdown", "parade", "BBC", "NBC", "ABC", "CBS", "news", 
-      "live stream", "London", "Beijing", "Sydney", "Times Square", "New York", 
-      "celebration", "documentary", "vlog", "reaction", "tutorial", "cover by",
-      "karaoke version", "instrumental"
+      // 跨年晚会
+      "跨年", "晚会", "演唱会", "春晚", "春节联欢", "联欢晚会",
+      "卫视", "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视",
+      "cctv", "央视", "直播", "live concert", "countdown concert", 
+      "new year eve", "gala", "countdown party",
+      
+      // 非马来西亚地区
+      "台湾", "香港", "singapore countdown", "hong kong", "taiwan",
+      "中国春晚", "北京", "上海", "广州", "深圳",
+      
+      // 原有国际
+      "fireworks", "parade", "bbc", "nbc", "abc", "cbs", "news",
+      "london", "beijing", "sydney", "times square", "new york",
+      
+      // 品牌广告
+      "pizza hut", "mcdonald", "kfc", "shopee", "lazada", 
+      "广告", "advertisement", "commercial", "promo",
+      
+      // 低质量内容
+      "翻唱", "cover by", "合辑", "compilation", "medley", 
+      "remix dj", "抖音", "tiktok", "shorts", "预告", "teaser",
+      "behind the scenes", "幕后", "reaction", "tutorial",
+      "karaoke", "instrumental", "伴奏", "ktv",
+      
+      // 其他
+      "documentary", "vlog", "celebration", "live stream"
     ];
     
-    const hasChinese = (text: string) => /[\u4e00-\u9fff]/.test(text);
-    const includeKeywords = [
-      "CNY", "新年", "賀歲", "贺岁", "春节", "恭喜", "发财", "红包",
-      "Malaysia", "大马", "马来西亚", "Astro", "988", "八大巨星",
-      "M-Girls", "巧千金", "四叶草", "钟盛忠", "王雪晶", "小薇", "龚柯允"
+    // Malaysian channels whitelist
+    const malaysiaChannels = [
+      "astro", "my astro", "988", "melody", "one fm", 
+      "global music malaysia", "南方唱片", "红人", "red people",
+      "m-girls", "巧千金", "钟盛忠", "nick钟盛忠", "四叶草", "joyce chu",
+      "王雪晶", "crystal ong", "小薇", "龚柯允", "阿牛", "黄一飞",
+      "八大巨星", "3p", "nick chung", "stella chung", "angeline阿妮",
+      "lavender", "crystal王雪晶", "pinkypeng", "queenzy庄群施"
     ];
     
+    // CNY-related keywords
+    const cnyKeywords = [
+      "新年", "贺岁", "cny", "恭喜", "发财", "春节", "红包", "拜年",
+      "财神", "团圆", "过年", "年歌", "新春"
+    ];
+    
+    // Title normalization for deduplication
+    const normalizeTitle = (title: string): string => {
+      return title
+        .toLowerCase()
+        .replace(/[【】\[\]()（）《》\-–—「」『』]/g, " ")
+        .replace(/20\d{2}/g, "")
+        .replace(/official\s*(mv|video|music video)/gi, "")
+        .replace(/mv|m\/v/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    };
+    
+    // Deduplication function - keeps highest view count version
+    const deduplicateVideos = (videos: YouTubeVideo[]): YouTubeVideo[] => {
+      const seen = new Map<string, YouTubeVideo>();
+      
+      for (const video of videos) {
+        const normalized = normalizeTitle(video.title);
+        const existing = seen.get(normalized);
+        
+        if (!existing || video.viewCount > existing.viewCount) {
+          seen.set(normalized, video);
+        }
+      }
+      
+      return Array.from(seen.values());
+    };
+    
+    // === FILTERING LOGIC ===
     const filteredVideos = Array.from(allVideos.values()).filter(video => {
       const titleLower = video.title.toLowerCase();
+      const channelLower = video.channelTitle.toLowerCase();
       
-      if (excludeKeywords.some(kw => titleLower.includes(kw.toLowerCase()))) {
+      // 1. Exclude blacklisted keywords
+      if (excludeKeywords.some(kw => titleLower.includes(kw))) {
         return false;
       }
       
-      const hasChineseChars = hasChinese(video.title);
-      const matchesInclude = includeKeywords.some(kw => 
-        video.title.includes(kw) || video.channelTitle.includes(kw)
-      );
+      // 2. Must be from Malaysian source
+      const isFromMalaysia = 
+        malaysiaChannels.some(ch => channelLower.includes(ch)) ||
+        titleLower.includes("malaysia") ||
+        titleLower.includes("马来西亚") ||
+        titleLower.includes("大马");
       
-      return hasChineseChars || matchesInclude;
+      // 3. Must be CNY-related
+      const isCNYSong = cnyKeywords.some(kw => titleLower.includes(kw));
+      
+      return isFromMalaysia && isCNYSong;
     });
+    
+    // 4. Deduplicate videos (keep highest view count)
+    const uniqueVideos = deduplicateVideos(filteredVideos);
 
     // Sort by views descending
-    const sortedVideos = filteredVideos.sort((a, b) => b.viewCount - a.viewCount);
+    const sortedVideos = uniqueVideos.sort((a, b) => b.viewCount - a.viewCount);
 
     // Calculate rank changes
     const videos: YouTubeVideo[] = sortedVideos.map((video, index) => {
@@ -396,9 +468,8 @@ serve(async (req) => {
       
       let rankChange: number | null = null;
       if (previousRank !== undefined) {
-        rankChange = previousRank - currentRank; // Positive = moved up, negative = dropped
+        rankChange = previousRank - currentRank;
       }
-      // null means new entry (no previous rank)
 
       return {
         ...video,
