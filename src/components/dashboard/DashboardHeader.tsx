@@ -1,5 +1,5 @@
 import { formatTimeAgo } from "@/lib/formatters";
-import horseDoodle from "@/assets/horse-ink-doodle.png";
+import horseInk from "@/assets/horse-ink.png";
 
 interface DashboardHeaderProps {
   totalVideos: number;
@@ -16,9 +16,9 @@ export function DashboardHeader({
       {/* Background illustration - subtle watermark */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
         <img 
-          src={horseDoodle} 
+          src={horseInk} 
           alt="" 
-          className="w-[500px] md:w-[700px] opacity-[0.25] select-none"
+          className="w-[500px] md:w-[600px] opacity-[0.08] select-none"
         />
       </div>
       
