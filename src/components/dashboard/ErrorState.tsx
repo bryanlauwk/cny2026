@@ -13,12 +13,12 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
       <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
         <AlertCircle className="h-12 w-12 text-destructive" />
         <div>
-          <h3 className="font-semibold">Failed to load videos</h3>
+          <h3 className="font-semibold">加载视频失败</h3>
           <p className="mt-1 text-sm text-muted-foreground">{message}</p>
         </div>
         <Button onClick={onRetry} variant="outline">
           <RefreshCw className="mr-2 h-4 w-4" />
-          Try Again
+          重试
         </Button>
       </CardContent>
     </Card>

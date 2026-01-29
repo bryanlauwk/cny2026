@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatters";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { TrendIndicator } from "./TrendIndicator";
 import type { YouTubeVideo } from "@/hooks/useYouTubeVideos";
 
 interface SongTableProps {
@@ -122,11 +123,11 @@ export function SongTable({ videos }: SongTableProps) {
     return (
       <div className={`flex items-center justify-between gap-4 ${isMobile ? 'flex-col' : ''}`}>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>Showing {startItem}-{endItem} of {sortedVideos.length}</span>
+          <span>显示 {startItem}-{endItem} 共 {sortedVideos.length}</span>
           {!isMobile && (
             <>
               <span className="text-border">|</span>
-              <span>Per page:</span>
+              <span>每页:</span>
               <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
                 <SelectTrigger className="h-8 w-[70px]">
                   <SelectValue />
@@ -149,7 +150,7 @@ export function SongTable({ videos }: SongTableProps) {
             disabled={currentPage === 1}
             className="hidden sm:flex"
           >
-            First
+            首页
           </Button>
           <Button
             variant="outline"
@@ -163,7 +164,7 @@ export function SongTable({ videos }: SongTableProps) {
           
           <div className="flex items-center gap-1 px-2">
             <span className="text-sm font-medium">{currentPage}</span>
-            <span className="text-sm text-muted-foreground">of</span>
+            <span className="text-sm text-muted-foreground">/</span>
             <span className="text-sm font-medium">{totalPages}</span>
           </div>
 
@@ -183,18 +184,18 @@ export function SongTable({ videos }: SongTableProps) {
             disabled={currentPage === totalPages}
             className="hidden sm:flex"
           >
-            Last
+            末页
           </Button>
         </div>
 
         {isMobile && (
           <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
             <SelectTrigger className="h-8 w-full">
-              <SelectValue placeholder="Per page" />
+              <SelectValue placeholder="每页" />
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZE_OPTIONS.map(size => (
-                <SelectItem key={size} value={String(size)}>{size} per page</SelectItem>
+                <SelectItem key={size} value={String(size)}>每页 {size} 条</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -209,10 +210,10 @@ export function SongTable({ videos }: SongTableProps) {
       <div className="space-y-4">
         {/* Sort controls for mobile */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2">
-          <span className="text-sm text-muted-foreground whitespace-nowrap">Sort by:</span>
-          <SortButton field="views" label="Views" icon={Eye} />
-          <SortButton field="likes" label="Likes" icon={ThumbsUp} />
-          <SortButton field="comments" label="Comments" icon={MessageSquare} />
+          <span className="text-sm text-muted-foreground whitespace-nowrap">排序:</span>
+          <SortButton field="views" label="观看" icon={Eye} />
+          <SortButton field="likes" label="点赞" icon={ThumbsUp} />
+          <SortButton field="comments" label="评论" icon={MessageSquare} />
         </div>
 
         {/* Card list */}
@@ -223,9 +224,14 @@ export function SongTable({ videos }: SongTableProps) {
               className="overflow-hidden rounded-xl border bg-card shadow-sm"
             >
               <div className="flex gap-3 p-3">
-                {/* Rank badge */}
-                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                  {getRank(index)}
+                {/* Rank badge with trend */}
+                <div className="flex flex-col items-center gap-1 flex-shrink-0">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {getRank(index)}
+                  </div>
+                  {video.rankChange !== undefined && (
+                    <TrendIndicator rankChange={video.rankChange} compact />
+                  )}
                 </div>
 
                 {/* Thumbnail */}
@@ -297,17 +303,18 @@ export function SongTable({ videos }: SongTableProps) {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-16 text-center font-semibold">#</TableHead>
-              <TableHead className="w-28">Thumbnail</TableHead>
-              <TableHead className="min-w-[200px]">Song Title</TableHead>
-              <TableHead className="w-48">Channel</TableHead>
+              <TableHead className="w-16 text-center font-semibold">排名</TableHead>
+              <TableHead className="w-16 text-center font-semibold">趋势</TableHead>
+              <TableHead className="w-28">缩略图</TableHead>
+              <TableHead className="min-w-[200px]">歌曲名称</TableHead>
+              <TableHead className="w-48">频道</TableHead>
               <TableHead 
                 className={`w-32 text-right ${sortableHeaderClass("views")}`}
                 onClick={() => handleSort("views")}
               >
                 <div className="flex items-center justify-end gap-1">
                   <Eye className="h-4 w-4" />
-                  Views
+                  观看
                   <SortIcon field="views" />
                 </div>
               </TableHead>
@@ -317,7 +324,7 @@ export function SongTable({ videos }: SongTableProps) {
               >
                 <div className="flex items-center justify-end gap-1">
                   <ThumbsUp className="h-4 w-4" />
-                  Likes
+                  点赞
                   <SortIcon field="likes" />
                 </div>
               </TableHead>
@@ -327,7 +334,7 @@ export function SongTable({ videos }: SongTableProps) {
               >
                 <div className="flex items-center justify-end gap-1">
                   <MessageSquare className="h-4 w-4" />
-                  Comments
+                  评论
                   <SortIcon field="comments" />
                 </div>
               </TableHead>
@@ -340,6 +347,15 @@ export function SongTable({ videos }: SongTableProps) {
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary mx-auto">
                     {getRank(index)}
                   </span>
+                </TableCell>
+                <TableCell className="text-center">
+                  {video.rankChange !== undefined ? (
+                    <div className="flex justify-center">
+                      <TrendIndicator rankChange={video.rankChange} />
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
                 </TableCell>
                 <TableCell>
                   <div className="w-24 overflow-hidden rounded-lg shadow-sm">
