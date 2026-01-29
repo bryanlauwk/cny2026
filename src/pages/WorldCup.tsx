@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useYouTubeVideos } from "@/hooks/useYouTubeVideos";
+import { useYouTubeVideos, YouTubeVideo } from "@/hooks/useYouTubeVideos";
 import { useWorldCupGame } from "@/hooks/useWorldCupGame";
 import { BracketSize } from "@/lib/worldCupUtils";
 import { WorldCupIntro } from "@/components/worldcup/WorldCupIntro";
@@ -8,17 +8,51 @@ import { WorldCupResult } from "@/components/worldcup/WorldCupResult";
 import { LoadingState } from "@/components/dashboard/LoadingState";
 import { ErrorState } from "@/components/dashboard/ErrorState";
 
+/**
+ * Filter out non-Malaysian 2026 CNY songs
+ */
+function filterValidSongs(videos: YouTubeVideo[]): YouTubeVideo[] {
+  const excludePatterns = [
+    // Taiwan/Taipei related
+    /台北/i, /台湾/i, /taiwan/i, /taipei/i,
+    
+    // Countdown/Gala events
+    /跨年/i, /晚会/i, /演唱会/i, /countdown/i, /gala/i,
+    
+    // Compilations/Collections
+    /精选/i, /合辑/i, /经典/i, /collection/i, /compilation/i,
+    /best of/i, /greatest hits/i,
+    
+    // Non-original content
+    /串烧/i, /medley/i, /mix\b/i, /remix/i,
+    
+    // China CCTV Spring Festival Gala
+    /春晚/i, /cctv/i, /央视/i, /卫视/i,
+  ];
+
+  return videos.filter(video => {
+    const title = video.title;
+    const channel = video.channelTitle;
+    
+    // Exclude videos matching any exclude pattern
+    return !excludePatterns.some(pattern => 
+      pattern.test(title) || pattern.test(channel)
+    );
+  });
+}
+
 export default function WorldCup() {
   const navigate = useNavigate();
   const { data, isLoading, error, refetch } = useYouTubeVideos();
   const game = useWorldCupGame();
 
   const videos = data?.videos || [];
-  const hasEnoughSongs = videos.length >= 16;
+  const validVideos = filterValidSongs(videos);
+  const hasEnoughSongs = validVideos.length >= 16;
 
   const handleStart = (size: BracketSize) => {
-    if (videos.length >= size) {
-      game.startGame(videos, size);
+    if (validVideos.length >= size) {
+      game.startGame(validVideos, size);
     }
   };
 
@@ -48,7 +82,7 @@ export default function WorldCup() {
       <WorldCupIntro
         onStart={handleStart}
         hasEnoughSongs={hasEnoughSongs}
-        availableSongs={videos.length}
+        availableSongs={validVideos.length}
       />
     );
   }
