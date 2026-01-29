@@ -1,8 +1,11 @@
+import { Link } from "react-router-dom";
 import { useYouTubeVideos } from "@/hooks/useYouTubeVideos";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { SongTable } from "@/components/dashboard/SongTable";
 import { LoadingState } from "@/components/dashboard/LoadingState";
 import { ErrorState } from "@/components/dashboard/ErrorState";
+import { Button } from "@/components/ui/button";
+import { Trophy } from "lucide-react";
 
 const Index = () => {
   const { data, isLoading, error, refetch } = useYouTubeVideos();
@@ -39,6 +42,16 @@ const Index = () => {
           lastUpdated={data?.lastUpdated || null}
           fromCache={data?.fromCache || false}
         />
+
+        {/* World Cup entry button */}
+        <div className="flex justify-center pb-8">
+          <Link to="/worldcup">
+            <Button variant="outline" className="gap-2">
+              <Trophy className="h-4 w-4" />
+              理想型世界杯
+            </Button>
+          </Link>
+        </div>
         
         {data?.videos && data.videos.length > 0 ? (
           <div className="pb-16">
