@@ -1,260 +1,119 @@
 
-# 新年歌理想型世界杯
 
-## 概念
+# 理想型世界杯 - 只使用前32首歌
 
-玩家从 16 或 32 首新年歌中，通过两两对决、淘汰赛的方式，选出自己心目中的「理想型新年歌」。类似韩国综艺的「理想型世界杯」玩法，每轮从两首歌中选择更喜欢的那一首，直到决出最终冠军。
+## 问题分析
 
----
+当前实现存在两个问题：
 
-## 用户流程
+1. **随机选择问题**：`generateBracket` 函数使用 `shuffleArray(videos).slice(0, size)`，会从整个歌曲库中随机选取，而不是使用排名最高的歌曲
 
-```text
-首页 → 点击「理想型世界杯」→ 选择规模(16/32强) → 进入对决 → N轮淘汰 → 冠军诞生 → 分享结果
-```
-
-**详细流程：**
-1. 用户点击入口按钮
-2. 选择比赛规模：16强（4轮）或 32强（5轮）
-3. 系统随机抽取歌曲并配对
-4. 每轮展示两首歌，用户点击选择
-5. 胜出者进入下一轮
-6. 决赛后，展示用户的完整晋级路线
-7. 生成可分享的结果卡片
+2. **过滤不够严格**：虽然后端已有过滤逻辑，但仍可能有不相关内容漏入，如：
+   - 台北跨年晚会
+   - 春节音乐精选/合辑
+   - 经典新年歌汇编
+   - 其他非马来西亚2026新年歌
 
 ---
 
-## 界面设计
+## 解决方案
 
-### 对决界面
+### 1. 使用排名前32首歌曲
 
-**布局**：左右对称的双卡片设计
+修改 `worldCupUtils.ts` 的 `generateBracket` 函数：
+- 先取前32首歌曲（按观看数排序，API已排好序）
+- 再进行随机配对（打乱对阵顺序，但不改变参赛歌曲池）
 
-```text
-┌─────────────────────────────────────────────┐
-│           16强 · 第 3/8 场                  │
-│                                             │
-│   ┌───────────┐     VS     ┌───────────┐   │
-│   │  缩略图   │            │  缩略图   │   │
-│   │           │            │           │   │
-│   │ 恭喜发财  │            │ 大地回春  │   │
-│   │   阿牛    │            │ 巧千金    │   │
-│   └───────────┘            └───────────┘   │
-│                                             │
-│        [           进度条           ]       │
-└─────────────────────────────────────────────┘
-```
+### 2. 增加前端过滤层
 
-**交互**：
-- 悬停时卡片微微放大
-- 点击后胜出者有动画效果（放大 + 高亮）
-- 落选者淡出
-- 短暂停顿后自动进入下一场
-
-### 结果页面
-
-**展示内容**：
-- 冠军歌曲大图
-- 晋级路线回顾（可选展开查看）
-- 分享按钮
-- 「再玩一次」按钮
+在 `WorldCup.tsx` 页面增加额外过滤，确保排除：
+- 台北/台湾相关内容
+- 跨年晚会/演唱会
+- 精选/合辑/经典歌曲集
+- 非马来西亚来源
 
 ---
 
 ## 技术实现
 
-### 新增文件
-
-| 文件路径 | 说明 |
-|----------|------|
-| `src/pages/WorldCup.tsx` | 世界杯游戏主页面 |
-| `src/components/worldcup/WorldCupIntro.tsx` | 开始界面 + 规模选择 |
-| `src/components/worldcup/BattleArena.tsx` | 对决主界面 |
-| `src/components/worldcup/SongCard.tsx` | 歌曲对决卡片 |
-| `src/components/worldcup/WorldCupResult.tsx` | 结果展示页 |
-| `src/components/worldcup/BracketView.tsx` | 晋级路线图（可选） |
-| `src/hooks/useWorldCupGame.ts` | 游戏状态管理 |
-| `src/lib/worldCupUtils.ts` | 淘汰赛逻辑 |
-
 ### 修改文件
 
-| 文件路径 | 改动说明 |
-|----------|----------|
-| `src/App.tsx` | 新增 `/worldcup` 路由 |
-| `src/pages/Index.tsx` | 首页新增入口按钮 |
-| `src/index.css` | 新增对决动画样式 |
+| 文件 | 改动 |
+|------|------|
+| `src/lib/worldCupUtils.ts` | 修改 `generateBracket`，使用前N首而非随机N首 |
+| `src/pages/WorldCup.tsx` | 新增前端过滤函数，确保只使用纯正马来西亚2026新年歌 |
 
-### 需要安装的依赖
+### 详细改动
 
-```
-html-to-image  # 用于生成分享图片
-```
-
----
-
-## 核心逻辑
-
-### 淘汰赛机制 (`worldCupUtils.ts`)
+#### `worldCupUtils.ts`
 
 ```typescript
-// 生成初始对阵表
-function generateBracket(videos: YouTubeVideo[], size: 16 | 32): Match[]
+export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Match[] {
+  if (videos.length < size) {
+    throw new Error(`Not enough videos. Need ${size}, got ${videos.length}`);
+  }
 
-// 单场比赛
-interface Match {
-  id: string;
-  round: number;      // 1=16强, 2=8强, 3=4强, 4=决赛
-  song1: YouTubeVideo;
-  song2: YouTubeVideo;
-  winner?: YouTubeVideo;
+  // 使用前N首歌曲（已按观看数排序）
+  const topVideos = videos.slice(0, size);
+  
+  // 只打乱配对顺序，确保使用的是排名最高的歌曲
+  const shuffled = shuffleArray(topVideos);
+  
+  // ... 其余逻辑不变
 }
-
-// 处理选择，返回下一场比赛
-function processChoice(
-  bracket: Match[], 
-  matchId: string, 
-  winner: YouTubeVideo
-): { bracket: Match[]; nextMatch: Match | null; isComplete: boolean }
 ```
 
-### 游戏状态 (`useWorldCupGame.ts`)
+#### `WorldCup.tsx`
+
+新增过滤函数：
 
 ```typescript
-interface WorldCupState {
-  size: 16 | 32;
-  bracket: Match[];
-  currentMatch: Match | null;
-  currentRound: number;
-  matchesInRound: number;
-  matchIndex: number;
-  champion: YouTubeVideo | null;
-  history: { match: Match; winner: YouTubeVideo }[];
-  isComplete: boolean;
-}
+function filterValidSongs(videos: YouTubeVideo[]): YouTubeVideo[] {
+  const excludePatterns = [
+    // 台湾/台北相关
+    /台北/i, /台湾/i, /taiwan/i, /taipei/i,
+    
+    // 跨年晚会/演唱会
+    /跨年/i, /晚会/i, /演唱会/i, /countdown/i, /gala/i,
+    
+    // 合辑/精选
+    /精选/i, /合辑/i, /经典/i, /collection/i, /compilation/i,
+    /best of/i, /greatest hits/i,
+    
+    // 非原创内容
+    /串烧/i, /medley/i, /mix/i, /remix/i,
+    
+    // 中国大陆春晚
+    /春晚/i, /cctv/i, /央视/i, /卫视/i,
+  ];
 
-// 主要方法
-- startGame(videos, size)     // 开始新游戏
-- selectWinner(song)          // 选择胜出者
-- resetGame()                 // 重置
-```
-
----
-
-## 视觉动画
-
-### 卡片悬停
-
-```css
-.song-card:hover {
-  transform: scale(1.03);
-  box-shadow: 0 8px 30px rgba(0,0,0,0.12);
-}
-```
-
-### 选择反馈
-
-**胜出者**：
-- 缩放放大 (scale 1.05)
-- 边框变为主色调
-- 轻微上浮
-
-**落选者**：
-- 淡出 (opacity 0.3)
-- 轻微缩小
-- 灰度化
-
-### 进入下一场
-
-```css
-@keyframes slide-in-battle {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  return videos.filter(video => {
+    const title = video.title.toLowerCase();
+    const channel = video.channelTitle.toLowerCase();
+    
+    // 排除匹配任何排除模式的歌曲
+    return !excludePatterns.some(pattern => 
+      pattern.test(title) || pattern.test(channel)
+    );
+  });
 }
 ```
 
----
+使用过滤后的歌曲：
 
-## 分享卡片设计
-
-结果页生成的分享图片：
-
-```text
-┌─────────────────────────────────┐
-│                                 │
-│   我的新年歌理想型世界杯        │
-│   ────────────────────          │
-│                                 │
-│   👑 冠军 👑                    │
-│   [歌曲缩略图]                  │
-│   《恭喜发财》                  │
-│   阿牛                          │
-│                                 │
-│   亚军：大地回春                │
-│   四强：xxx、xxx                │
-│                                 │
-│   ─────────────────────         │
-│   cny2026.lovable.app           │
-│   2026 马年新年歌               │
-└─────────────────────────────────┘
+```typescript
+const videos = data?.videos || [];
+const validVideos = filterValidSongs(videos);
+const hasEnoughSongs = validVideos.length >= 16;
 ```
 
 ---
 
-## 首页入口
+## 实现效果
 
-在 `DashboardHeader` 下方添加一个优雅的入口按钮：
+1. **使用排名最高的歌曲**：32强赛使用观看数前32的歌曲，16强赛使用前16
+2. **双重过滤保障**：
+   - 后端 Edge Function 已有过滤
+   - 前端增加额外过滤层，确保漏网之鱼被拦截
+3. **随机性保留**：配对顺序仍然随机，保持游戏趣味性
 
-```tsx
-<div className="mt-8 flex justify-center">
-  <Link to="/worldcup">
-    <Button variant="outline" className="gap-2">
-      <Trophy className="h-4 w-4" />
-      理想型世界杯
-    </Button>
-  </Link>
-</div>
-```
-
----
-
-## 响应式设计
-
-**桌面**：
-- 左右并排的大卡片
-- 显示完整歌曲信息 + 缩略图
-- 悬停效果明显
-
-**移动端**：
-- 上下堆叠或左右紧凑布局
-- 较小的缩略图
-- 触摸友好的点击区域
-- 简化的动画效果
-
----
-
-## 实现顺序
-
-1. **基础设施**
-   - 安装 `html-to-image`
-   - 创建工具函数 `worldCupUtils.ts`
-   - 创建状态管理 `useWorldCupGame.ts`
-
-2. **核心组件**
-   - `SongCard.tsx` - 单个歌曲卡片
-   - `BattleArena.tsx` - 对决主界面
-   - `WorldCupIntro.tsx` - 开始界面
-
-3. **页面整合**
-   - `WorldCup.tsx` 主页面
-   - 路由配置
-   - 首页入口按钮
-
-4. **结果与分享**
-   - `WorldCupResult.tsx` 结果页
-   - 分享图片生成
-   - 晋级路线回顾
-
-5. **样式润色**
-   - 诚品风格统一
-   - 动画细节
-   - 响应式调整
