@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Eye, ThumbsUp, MessageSquare, ChevronUp, ChevronDown, Play, ChevronLeft, ChevronRight } from "lucide-react";
+import { Eye, ThumbsUp, MessageSquare, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -83,7 +83,7 @@ export function SongTable({ videos }: SongTableProps) {
     setCurrentPage(1);
   };
 
-  const getVideoUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
+  
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return null;
@@ -256,15 +256,6 @@ export function SongTable({ videos }: SongTableProps) {
                   </p>
                 </div>
 
-                {/* Play button */}
-                <a
-                  href={getVideoUrl(video.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 active:scale-95"
-                >
-                  <Play className="h-4 w-4" />
-                </a>
               </div>
 
               {/* Stats row */}
@@ -370,22 +361,9 @@ export function SongTable({ videos }: SongTableProps) {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 font-medium leading-tight">
-                        {video.title}
-                      </p>
-                    </div>
-                    <a
-                      href={getVideoUrl(video.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary opacity-0 transition-all hover:bg-primary hover:text-primary-foreground group-hover:opacity-100"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Play className="h-4 w-4" />
-                    </a>
-                  </div>
+                  <p className="line-clamp-2 font-medium leading-tight">
+                    {video.title}
+                  </p>
                 </TableCell>
                 <TableCell>
                   <span className="text-sm text-muted-foreground">
