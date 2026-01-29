@@ -388,14 +388,29 @@ serve(async (req) => {
       "documentary", "vlog", "celebration", "live stream"
     ];
     
-    // Malaysian channels whitelist
+    // Malaysian channels whitelist (labels, artists, media, brands)
     const malaysiaChannels = [
-      "astro", "my astro", "988", "melody", "one fm", 
-      "global music malaysia", "南方唱片", "红人", "red people",
-      "m-girls", "巧千金", "钟盛忠", "nick钟盛忠", "四叶草", "joyce chu",
-      "王雪晶", "crystal ong", "小薇", "龚柯允", "阿牛", "黄一飞",
-      "八大巨星", "3p", "nick chung", "stella chung", "angeline阿妮",
-      "lavender", "crystal王雪晶", "pinkypeng", "queenzy庄群施"
+      // Major labels & media
+      "astro", "my astro", "988", "melody", "one fm", "era fm", "hitz fm",
+      "global music malaysia", "南方唱片", "红人", "red people", "bbk", "bbk network",
+      
+      // Classic CNY artists
+      "m-girls", "巧千金", "钟盛忠", "nick钟盛忠", "nick chung", "stella chung",
+      "四叶草", "joyce chu", "王雪晶", "crystal ong", "crystal王雪晶",
+      "小薇", "龚柯允", "阿牛", "黄一飞", "八大巨星", "3p",
+      
+      // New gen artists
+      "angeline阿妮", "lavender", "pinkypeng", "queenzy庄群施",
+      "1119", "triple1nine", "金爷爷", "jin ye ye",
+      "amberair", "priscilla abby", "z-chen", "郑斌彦", "李佩玲", "曾洁钰",
+      "陈芷晴", "翁航中", "颜慧萍", "黄若熙", "刘汉杰", "韩晓嗳",
+      
+      // Brands & agencies
+      "astro小太阳", "sunbest", "yeo's", "f&n", "petronas",
+      "8tv", "ntv7", "tv3", "媒体娱乐", "ringgit", "astria",
+      
+      // General Malaysian identifiers
+      "malaysia", "malaysian", "大马", "马来西亚"
     ];
     
     // CNY-related keywords
