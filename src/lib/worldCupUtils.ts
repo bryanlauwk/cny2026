@@ -31,8 +31,9 @@ export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Matc
     throw new Error(`Not enough videos. Need ${size}, got ${videos.length}`);
   }
 
-  // Randomly select and shuffle songs
-  const selectedVideos = shuffleArray(videos).slice(0, size);
+  // Use top N songs (already sorted by view count), then shuffle for random pairings
+  const topVideos = videos.slice(0, size);
+  const selectedVideos = shuffleArray(topVideos);
   
   const matches: Match[] = [];
   const matchesInFirstRound = size / 2;
