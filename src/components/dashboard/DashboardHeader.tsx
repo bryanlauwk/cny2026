@@ -24,11 +24,11 @@ export function DashboardHeader({
             </span>
           </h1>
           <p className="mt-2 text-muted-foreground">
-            蛇年 — 即时排名
+            马年 — 即时排名
           </p>
-        <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
             <Youtube className="h-4 w-4 text-destructive" />
-            <span>排名依据 YouTube 2026年马来西亚新年歌曲的观看数据</span>
+            <span>排名依据 YouTube 马来西亚新年歌曲的观看数据</span>
           </div>
         </div>
         <div className="text-right text-sm text-muted-foreground sm:pt-1">
@@ -44,7 +44,6 @@ export function DashboardHeader({
           {lastUpdated && (
             <div className="mt-1">
               {formatTimeAgo(lastUpdated)}更新
-              {fromCache && " (来自缓存)"}
             </div>
           )}
         </div>
