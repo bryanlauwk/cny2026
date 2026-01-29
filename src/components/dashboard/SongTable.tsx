@@ -75,7 +75,7 @@ export function SongTable({ videos }: SongTableProps) {
       setSortField(field);
       setSortDirection("desc");
     }
-    setCurrentPage(1); // Reset to first page on sort change
+    setCurrentPage(1);
   };
 
   const handlePageSizeChange = (value: string) => {
@@ -83,25 +83,22 @@ export function SongTable({ videos }: SongTableProps) {
     setCurrentPage(1);
   };
 
-  
-
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return null;
     return sortDirection === "desc" 
-      ? <ChevronDown className="h-4 w-4" />
-      : <ChevronUp className="h-4 w-4" />;
+      ? <ChevronDown className="h-3.5 w-3.5" />
+      : <ChevronUp className="h-3.5 w-3.5" />;
   };
 
-  const SortButton = ({ field, label, icon: Icon }: { field: SortField; label: string; icon: typeof Eye }) => (
+  const SortButton = ({ field, label }: { field: SortField; label: string }) => (
     <button
       onClick={() => handleSort(field)}
-      className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-sm transition-colors ${
+      className={`flex items-center gap-1.5 text-sm transition-colors ${
         sortField === field
-          ? "bg-primary text-primary-foreground"
-          : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+          ? "text-foreground font-medium"
+          : "text-muted-foreground hover:text-foreground"
       }`}
     >
-      <Icon className="h-3.5 w-3.5" />
       {label}
       <SortIcon field={field} />
     </button>
@@ -109,88 +106,66 @@ export function SongTable({ videos }: SongTableProps) {
 
   const sortableHeaderClass = (field: SortField) =>
     `cursor-pointer select-none transition-colors hover:text-foreground ${
-      sortField === field ? "text-foreground font-semibold" : ""
+      sortField === field ? "text-foreground" : ""
     }`;
 
-  // Calculate the actual rank based on overall position
   const getRank = (index: number) => (currentPage - 1) * pageSize + index + 1;
 
-  // Pagination controls component
+  // Pagination controls
   const PaginationControls = () => {
     const startItem = (currentPage - 1) * pageSize + 1;
     const endItem = Math.min(currentPage * pageSize, sortedVideos.length);
 
     return (
       <div className={`flex items-center justify-between gap-4 ${isMobile ? 'flex-col' : ''}`}>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>显示 {startItem}-{endItem} 共 {sortedVideos.length}</span>
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {startItem}–{endItem} / {sortedVideos.length}
+        </p>
+
+        <div className="flex items-center gap-2">
           {!isMobile && (
-            <>
-              <span className="text-border">|</span>
-              <span>每页:</span>
-              <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
-                <SelectTrigger className="h-8 w-[70px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAGE_SIZE_OPTIONS.map(size => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </>
+            <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+              <SelectTrigger className="h-8 w-[72px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZE_OPTIONS.map(size => (
+                  <SelectItem key={size} value={String(size)}>{size} 条</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
-        </div>
 
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage(1)}
-            disabled={currentPage === 1}
-            className="hidden sm:flex"
-          >
-            首页
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          
-          <div className="flex items-center gap-1 px-2">
-            <span className="text-sm font-medium">{currentPage}</span>
-            <span className="text-sm text-muted-foreground">/</span>
-            <span className="text-sm font-medium">{totalPages}</span>
+          <div className="flex items-center">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            
+            <span className="min-w-[4rem] text-center text-sm tabular-nums text-muted-foreground">
+              {currentPage} / {totalPages}
+            </span>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
-
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage(totalPages)}
-            disabled={currentPage === totalPages}
-            className="hidden sm:flex"
-          >
-            末页
-          </Button>
         </div>
 
         {isMobile && (
           <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
-            <SelectTrigger className="h-8 w-full">
+            <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="每页" />
             </SelectTrigger>
             <SelectContent>
@@ -204,38 +179,40 @@ export function SongTable({ videos }: SongTableProps) {
     );
   };
 
-  // Mobile card-based layout
+  // Mobile card layout
   if (isMobile) {
     return (
-      <div className="space-y-4">
-        {/* Sort controls for mobile */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2">
-          <span className="text-sm text-muted-foreground whitespace-nowrap">排序:</span>
-          <SortButton field="views" label="观看" icon={Eye} />
-          <SortButton field="likes" label="点赞" icon={ThumbsUp} />
-          <SortButton field="comments" label="评论" icon={MessageSquare} />
+      <div className="space-y-6">
+        {/* Sort controls */}
+        <div className="flex items-center justify-between border-b pb-4">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">排序</span>
+          <div className="flex items-center gap-4">
+            <SortButton field="views" label="观看" />
+            <SortButton field="likes" label="点赞" />
+            <SortButton field="comments" label="评论" />
+          </div>
         </div>
 
         {/* Card list */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           {paginatedVideos.map((video, index) => (
-            <div
+            <article
               key={video.id}
-              className="overflow-hidden rounded-xl border bg-card shadow-sm"
+              className="group"
             >
-              <div className="flex gap-3 p-3">
-                {/* Rank badge with trend */}
-                <div className="flex flex-col items-center gap-1 flex-shrink-0">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+              <div className="flex gap-4">
+                {/* Rank */}
+                <div className="flex flex-col items-center gap-1 pt-1">
+                  <span className="text-2xl font-light tabular-nums text-muted-foreground">
                     {getRank(index)}
-                  </div>
+                  </span>
                   {video.rankChange !== undefined && (
                     <TrendIndicator rankChange={video.rankChange} compact />
                   )}
                 </div>
 
                 {/* Thumbnail */}
-                <div className="w-24 flex-shrink-0 overflow-hidden rounded-lg">
+                <div className="w-28 flex-shrink-0 overflow-hidden rounded">
                   <AspectRatio ratio={16 / 9}>
                     <img
                       src={video.thumbnail}
@@ -248,38 +225,24 @@ export function SongTable({ videos }: SongTableProps) {
 
                 {/* Content */}
                 <div className="min-w-0 flex-1">
-                  <h3 className="line-clamp-2 text-sm font-medium leading-tight">
+                  <h3 className="line-clamp-2 text-sm font-medium leading-snug">
                     {video.title}
                   </h3>
-                  <p className="mt-1 text-xs text-muted-foreground line-clamp-1">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {video.channelTitle}
                   </p>
-                </div>
-
-              </div>
-
-              {/* Stats row */}
-              <div className="flex items-center justify-around border-t bg-muted/30 px-3 py-2">
-                <div className="flex items-center gap-1.5 text-xs">
-                  <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="font-medium tabular-nums">{formatNumber(video.viewCount)}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs">
-                  <ThumbsUp className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="font-medium tabular-nums">{formatNumber(video.likeCount)}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs">
-                  <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="font-medium tabular-nums">{formatNumber(video.commentCount)}</span>
+                  <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="tabular-nums">{formatNumber(video.viewCount)} 观看</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="rounded-xl border bg-card p-4">
+          <div className="pt-4 border-t">
             <PaginationControls />
           </div>
         )}
@@ -287,107 +250,102 @@ export function SongTable({ videos }: SongTableProps) {
     );
   }
 
-  // Desktop/Tablet table layout
+  // Desktop table layout
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-lg shadow-primary/5">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-16 text-center font-semibold">排名</TableHead>
-              <TableHead className="w-16 text-center font-semibold">趋势</TableHead>
-              <TableHead className="w-28">缩略图</TableHead>
-              <TableHead className="min-w-[200px]">歌曲名称</TableHead>
-              <TableHead className="w-48">频道</TableHead>
-              <TableHead 
-                className={`w-32 text-right ${sortableHeaderClass("views")}`}
-                onClick={() => handleSort("views")}
-              >
-                <div className="flex items-center justify-end gap-1">
-                  <Eye className="h-4 w-4" />
-                  观看
-                  <SortIcon field="views" />
+    <div className="space-y-6">
+      <Table>
+        <TableHeader>
+          <TableRow className="border-b-0 hover:bg-transparent">
+            <TableHead className="w-16 text-center text-xs uppercase tracking-wider font-normal text-muted-foreground">#</TableHead>
+            <TableHead className="w-12"></TableHead>
+            <TableHead className="w-32"></TableHead>
+            <TableHead className="text-xs uppercase tracking-wider font-normal text-muted-foreground">歌曲</TableHead>
+            <TableHead 
+              className={`w-28 text-right text-xs uppercase tracking-wider font-normal ${sortableHeaderClass("views")}`}
+              onClick={() => handleSort("views")}
+            >
+              <div className="flex items-center justify-end gap-1">
+                观看
+                <SortIcon field="views" />
+              </div>
+            </TableHead>
+            <TableHead 
+              className={`w-24 text-right text-xs uppercase tracking-wider font-normal ${sortableHeaderClass("likes")}`}
+              onClick={() => handleSort("likes")}
+            >
+              <div className="flex items-center justify-end gap-1">
+                点赞
+                <SortIcon field="likes" />
+              </div>
+            </TableHead>
+            <TableHead 
+              className={`w-24 text-right text-xs uppercase tracking-wider font-normal ${sortableHeaderClass("comments")}`}
+              onClick={() => handleSort("comments")}
+            >
+              <div className="flex items-center justify-end gap-1">
+                评论
+                <SortIcon field="comments" />
+              </div>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {paginatedVideos.map((video, index) => (
+            <TableRow 
+              key={video.id} 
+              className="group border-b border-border/50 hover:bg-accent/30 transition-colors"
+            >
+              <TableCell className="text-center">
+                <span className="text-xl font-light tabular-nums text-muted-foreground group-hover:text-foreground transition-colors">
+                  {getRank(index)}
+                </span>
+              </TableCell>
+              <TableCell>
+                {video.rankChange !== undefined ? (
+                  <TrendIndicator rankChange={video.rankChange} />
+                ) : (
+                  <span className="text-muted-foreground/50">·</span>
+                )}
+              </TableCell>
+              <TableCell>
+                <div className="w-28 overflow-hidden rounded">
+                  <AspectRatio ratio={16 / 9}>
+                    <img
+                      src={video.thumbnail}
+                      alt={video.title}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  </AspectRatio>
                 </div>
-              </TableHead>
-              <TableHead 
-                className={`w-28 text-right ${sortableHeaderClass("likes")}`}
-                onClick={() => handleSort("likes")}
-              >
-                <div className="flex items-center justify-end gap-1">
-                  <ThumbsUp className="h-4 w-4" />
-                  点赞
-                  <SortIcon field="likes" />
-                </div>
-              </TableHead>
-              <TableHead 
-                className={`w-28 text-right ${sortableHeaderClass("comments")}`}
-                onClick={() => handleSort("comments")}
-              >
-                <div className="flex items-center justify-end gap-1">
-                  <MessageSquare className="h-4 w-4" />
-                  评论
-                  <SortIcon field="comments" />
-                </div>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedVideos.map((video, index) => (
-              <TableRow key={video.id} className="group">
-                <TableCell className="text-center">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary mx-auto">
-                    {getRank(index)}
-                  </span>
-                </TableCell>
-                <TableCell className="text-center">
-                  {video.rankChange !== undefined ? (
-                    <div className="flex justify-center">
-                      <TrendIndicator rankChange={video.rankChange} />
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="w-24 overflow-hidden rounded-lg shadow-sm">
-                    <AspectRatio ratio={16 / 9}>
-                      <img
-                        src={video.thumbnail}
-                        alt={video.title}
-                        className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    </AspectRatio>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <p className="line-clamp-2 font-medium leading-tight">
+              </TableCell>
+              <TableCell>
+                <div>
+                  <p className="line-clamp-1 font-medium leading-tight group-hover:text-primary transition-colors">
                     {video.title}
                   </p>
-                </TableCell>
-                <TableCell>
-                  <span className="text-sm text-muted-foreground">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {video.channelTitle}
-                  </span>
-                </TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">
-                  {formatNumber(video.viewCount)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatNumber(video.likeCount)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatNumber(video.commentCount)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                  </p>
+                </div>
+              </TableCell>
+              <TableCell className="text-right tabular-nums font-medium">
+                {formatNumber(video.viewCount)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums text-muted-foreground">
+                {formatNumber(video.likeCount)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums text-muted-foreground">
+                {formatNumber(video.commentCount)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="rounded-xl border bg-card p-4">
+        <div className="pt-4 border-t">
           <PaginationControls />
         </div>
       )}
