@@ -42,7 +42,7 @@ const Index = () => {
           <SongTable videos={data.videos} />
         ) : (
           <div className="py-16 text-center text-muted-foreground">
-            暂无2026新年歌曲，请稍后再来！
+            暂无歌曲
           </div>
         )}
       </div>
