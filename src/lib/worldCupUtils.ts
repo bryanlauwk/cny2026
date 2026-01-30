@@ -11,9 +11,16 @@ export interface Match {
 
 export type BracketSize = 16 | 32;
 
-// 必选歌曲 - 马来西亚家喻户晓的新年歌
-const MUST_INCLUDE_SONGS = [
-  { keywords: ["就是你", "3p", "bbk"] },
+// 必选频道/艺人 - 马来西亚家喻户晓的新年歌手
+const MUST_INCLUDE_CHANNELS = [
+  "threep", "3p", "three p",           // 3P
+  "bbk", "bbk network",                 // BBK  
+  "1119", "triple1nine", "triple one nine", // 1119 TRIPLE1NINE
+];
+
+// 必选歌曲关键词
+const MUST_INCLUDE_KEYWORDS = [
+  "就是你",  // 3P & BBK 2026 hit
 ];
 
 /**
@@ -41,15 +48,25 @@ export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Matc
     throw new Error(`Not enough videos. Need ${size}, got ${candidatePool.length}`);
   }
 
-  // 1. 找出必选歌曲
+  // 1. 找出必选歌曲（按频道或关键词匹配）
   const mustInclude: YouTubeVideo[] = [];
   const remaining: YouTubeVideo[] = [];
   
   for (const video of candidatePool) {
     const titleLower = video.title.toLowerCase();
-    const isMustInclude = MUST_INCLUDE_SONGS.some(song => 
-      song.keywords.some(kw => titleLower.includes(kw.toLowerCase()))
+    const channelLower = video.channelTitle.toLowerCase();
+    
+    // 检查是否为必选频道
+    const isFromMustIncludeChannel = MUST_INCLUDE_CHANNELS.some(ch => 
+      channelLower.includes(ch.toLowerCase())
     );
+    
+    // 检查是否包含必选关键词
+    const hasMustIncludeKeyword = MUST_INCLUDE_KEYWORDS.some(kw => 
+      titleLower.includes(kw.toLowerCase())
+    );
+    
+    const isMustInclude = isFromMustIncludeChannel || hasMustIncludeKeyword;
     
     if (isMustInclude && mustInclude.length < size) {
       mustInclude.push(video);
