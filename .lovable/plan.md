@@ -1,56 +1,48 @@
 
 
-# 添加更多马来西亚品牌关键词
 
-## 概述
+# 过滤非马来西亚跨年晚会影片
 
-在品牌检测系统中新增以下马来西亚知名品牌：
-- **Shopee** - 电商平台
-- **Pizza Hut** - 餐饮连锁
-- **Aiken** - 本地护肤品牌
-- **金爷爷** - 本地艺人/品牌
+## 问题分析
 
----
-
-## 注意事项
-
-目前 `excludeKeywords` 中包含了 `"pizza hut"` 和 `"shopee"`，这些是用来过滤广告视频的。如果要检测这些品牌赞助的新年歌曲（而非纯广告），需要从排除列表中移除它们。
+视频 "臺北最High新年城-2026跨年晚會" 未被过滤，原因是：
+- 当前排除列表使用简体"台北"，但该视频使用繁体"臺北"
+- 需要补充更多台湾/中国地区的繁简体关键词
 
 ---
 
 ## 修改内容
 
-### 1. 前端品牌检测工具
+### 文件：`supabase/functions/youtube-cny-songs/index.ts`
 
-**文件**：`src/lib/sponsorDetector.ts`
-
-在 `BRAND_KEYWORDS` 中新增：
+在 `excludeKeywords` 列表中新增以下关键词：
 
 ```typescript
-// 电商
-"shopee": "Shopee",
-
-// 餐饮
-"pizza hut": "Pizza Hut",
-"pizzahut": "Pizza Hut",
-
-// 护肤/美容
-"aiken": "Aiken",
-
-// 本地艺人/品牌
-"金爷爷": "金爷爷",
-"jin ye ye": "金爷爷",
+const excludeKeywords = [
+  // 跨年晚会
+  "跨年", "晚会", "演唱会", "春晚", "春节联欢", "联欢晚会",
+  "卫视", "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视",
+  "cctv", "央视", "直播", "live concert", "countdown concert", 
+  "new year eve", "gala", "countdown party",
+  "新年城",  // 新增：过滤台北新年城等活动
+  
+  // 非马来西亚地区（繁简体）
+  "台湾", "臺灣", "台北", "臺北",  // 新增繁体
+  "香港", "singapore countdown", "hong kong", "taiwan", "taipei",
+  "中国春晚", "北京", "上海", "广州", "深圳",
+  "浙江", "江苏", "湖南", "四川", "山东",  // 新增：更多中国省份
+  
+  // ... 其他保持不变
+];
 ```
 
-### 2. 后端 Edge Function
+### 新增关键词清单
 
-**文件**：`supabase/functions/youtube-cny-songs/index.ts`
-
-同样在 `BRAND_KEYWORDS` 中添加相同的品牌关键词。
-
-### 3. 调整排除列表（可选）
-
-如果希望保留 Shopee 和 Pizza Hut 赞助的新年歌曲 MV，需要从 `excludeKeywords` 中移除这两个关键词。
+| 类别 | 新增关键词 |
+|------|-----------|
+| 台湾繁体 | `臺灣`, `臺北`, `taipei` |
+| 活动名称 | `新年城` |
+| 中国省份 | `浙江`, `江苏`, `湖南`, `四川`, `山东` |
 
 ---
 
@@ -58,6 +50,6 @@
 
 | 文件 | 改动 |
 |------|------|
-| `src/lib/sponsorDetector.ts` | 添加 Shopee, Pizza Hut, Aiken, 金爷爷 品牌关键词 |
-| `supabase/functions/youtube-cny-songs/index.ts` | 同步添加品牌关键词，并从 excludeKeywords 移除相关项 |
+| `supabase/functions/youtube-cny-songs/index.ts` | 在 excludeKeywords 中新增繁体字及更多地区关键词 |
+
 
