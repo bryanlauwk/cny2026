@@ -35,14 +35,19 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Site logo/credit */}
+      {/* Site logo/credit - Editorial masthead style */}
       <a 
         href="https://www.bryanlauwk.fun" 
         target="_blank" 
         rel="noopener noreferrer"
-        className="fixed top-4 right-4 z-50 text-xs tracking-wide text-muted-foreground hover:text-foreground transition-colors"
+        className="fixed top-5 right-6 z-50 group"
       >
-        bryanlauwk.fun
+        <span className="text-sm font-medium tracking-[0.15em] text-foreground/50 group-hover:text-primary transition-colors duration-300">
+          bryanlauwk
+        </span>
+        <span className="text-sm font-medium tracking-[0.15em] text-primary/70 group-hover:text-primary transition-colors duration-300">
+          .fun
+        </span>
       </a>
 
       {/* Main container with editorial max-width */}
