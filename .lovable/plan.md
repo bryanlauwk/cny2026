@@ -1,170 +1,145 @@
 
+# 副标题更新 + 必选歌曲扩展 + 搜索优化
 
-# 优化理想型世界杯 - 过滤与选曲改进
+## 概述
 
-## 问题分析
-
-### 当前问题
-1. **过滤不够严格** - 以下内容可能漏入比赛：
-   - 台北最high新年城-2026跨年晚会
-   - 浙江卫视、央视、北京广播电视等中国电视台
-   - 新闻片段（如帮补农历新年斋戒月开销）
-   - 贺岁歌合集/串烧
-
-2. **选曲范围太窄** - 当前 `generateBracket` 只从前32/16首歌中选取，缺乏多样性
-
-3. **缺少必选歌曲** - 3P 和 BBK 的《就是你》是马来西亚家喻户晓的新年歌，应确保参赛
+本计划将：
+1. 更新副标题为诗意的新版本
+2. 新增两首必选歌曲（班兰华小《新年贺不玩》、培永《Money Happy 都拿拿》）
+3. 扩展搜索查询以接近 400 首歌曲
 
 ---
 
-## 解决方案
+## 1. 副标题更新
 
-### 1. 增强前端过滤器
+**文件**：`src/components/dashboard/DashboardHeader.tsx`
 
-在 `WorldCup.tsx` 的 `filterValidSongs` 函数中增加更多排除规则：
+将第 42-44 行的副标题改为：
 
-| 类别 | 新增排除关键词 |
-|------|---------------|
-| 跨年晚会 | `最high`, `新年城` |
-| 中国电视台 | `浙江卫视`, `北京广播`, `北京卫视`, `湖南卫视`, `东方卫视`, `江苏卫视` |
-| 新闻片段 | `新闻`, `斋戒月`, `开销`, `news`, `报道`, `採访` |
-| 合集内容 | `贺岁歌合集`, `合辑`, `精选`, `串烧` |
-
-### 2. 优化选曲逻辑
-
-修改 `generateBracket` 函数：
-- 从前 **100首** 有效歌曲中随机抽取参赛选手
-- 增加游戏多样性，避免每次都是相同的歌曲
-
-### 3. 必选歌曲机制
-
-创建必选歌曲列表，确保以下歌曲一定参赛：
-- 3P & BBK -《就是你》(2026)
-
-逻辑：
-1. 先从歌曲池中找出必选歌曲
-2. 从剩余歌曲中随机抽取补足名额
-3. 打乱配对顺序
-
----
-
-## 技术实现
-
-### 修改文件
-
-| 文件 | 改动 |
-|------|------|
-| `src/pages/WorldCup.tsx` | 增强过滤规则，增加更多排除模式 |
-| `src/lib/worldCupUtils.ts` | 修改选曲逻辑：从前100随机抽取 + 必选歌曲机制 |
-
-### 详细改动
-
-#### `src/pages/WorldCup.tsx`
-
-```typescript
-function filterValidSongs(videos: YouTubeVideo[]): YouTubeVideo[] {
-  const excludePatterns = [
-    // 台湾/台北相关
-    /台北/i, /台湾/i, /taiwan/i, /taipei/i,
-    /最high/i, /新年城/i,
-    
-    // 跨年晚会/演唱会
-    /跨年/i, /晚会/i, /演唱会/i, /countdown/i, /gala/i,
-    
-    // 中国电视台
-    /春晚/i, /cctv/i, /央视/i,
-    /浙江卫视/i, /北京广播/i, /北京卫视/i,
-    /湖南卫视/i, /东方卫视/i, /江苏卫视/i,
-    /卫视/i,
-    
-    // 新闻片段
-    /新闻/i, /斋戒月/i, /开销/i, /news/i, /报道/i, /採访/i,
-    
-    // 合集/精选
-    /贺岁歌合集/i, /精选/i, /合辑/i, /经典/i,
-    /collection/i, /compilation/i, /best of/i, /greatest hits/i,
-    
-    // 非原创内容
-    /串烧/i, /medley/i, /mix\b/i, /remix/i,
-  ];
-
-  return videos.filter(video => {
-    const title = video.title;
-    const channel = video.channelTitle;
-    
-    return !excludePatterns.some(pattern => 
-      pattern.test(title) || pattern.test(channel)
-    );
-  });
-}
+```
+唐诗只有300首，但今年马来西亚的新年歌竟然有400首。谁是 2026 最火新年歌？
 ```
 
-#### `src/lib/worldCupUtils.ts`
+这个副标题既有趣味性又能突显马来西亚新年歌的数量之多。
 
+---
+
+## 2. 新增必选歌曲
+
+**文件**：`src/lib/worldCupUtils.ts`
+
+### 新增必选频道/关键词
+
+| 必选项目 | 匹配方式 |
+|---------|---------|
+| 柔佛新山班兰华小《新年贺不玩》 | 频道名 + 标题关键词 |
+| 培永《Money Happy 都拿拿》 | 频道名 + 标题关键词 |
+
+**更新 `MUST_INCLUDE_CHANNELS`**：
 ```typescript
-// 必选歌曲 - 马来西亚家喻户晓的新年歌
-const MUST_INCLUDE_SONGS = [
-  { keywords: ["就是你", "3p", "bbk"], year: "2026" },
+const MUST_INCLUDE_CHANNELS = [
+  "threep", "3p", "three p",             // 3P
+  "bbk", "bbk network",                   // BBK  
+  "1119", "triple1nine", "triple one nine", // 1119 TRIPLE1NINE
+  "班兰华小", "pandan primary",           // 柔佛新山班兰华小
+  "培永", "pui yong",                     // 培永
 ];
+```
 
-// 从前100首随机抽取，确保必选歌曲参赛
-export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Match[] {
-  // 扩大候选池至前100首
-  const candidatePool = videos.slice(0, 100);
-  
-  if (candidatePool.length < size) {
-    throw new Error(`Not enough videos. Need ${size}, got ${candidatePool.length}`);
-  }
-
-  // 1. 找出必选歌曲
-  const mustInclude: YouTubeVideo[] = [];
-  const remaining: YouTubeVideo[] = [];
-  
-  for (const video of candidatePool) {
-    const titleLower = video.title.toLowerCase();
-    const isMustInclude = MUST_INCLUDE_SONGS.some(song => 
-      song.keywords.some(kw => titleLower.includes(kw.toLowerCase()))
-    );
-    
-    if (isMustInclude && mustInclude.length < size) {
-      mustInclude.push(video);
-    } else {
-      remaining.push(video);
-    }
-  }
-
-  // 2. 从剩余歌曲中随机补足
-  const shuffledRemaining = shuffleArray(remaining);
-  const neededCount = size - mustInclude.length;
-  const randomPicks = shuffledRemaining.slice(0, neededCount);
-
-  // 3. 合并并打乱配对顺序
-  const selectedVideos = shuffleArray([...mustInclude, ...randomPicks]);
-
-  // 创建对阵表
-  const matches: Match[] = [];
-  const matchesInFirstRound = size / 2;
-
-  for (let i = 0; i < matchesInFirstRound; i++) {
-    matches.push({
-      id: `r1-m${i + 1}`,
-      round: 1,
-      matchInRound: i + 1,
-      song1: selectedVideos[i * 2],
-      song2: selectedVideos[i * 2 + 1],
-    });
-  }
-
-  return matches;
-}
+**更新 `MUST_INCLUDE_KEYWORDS`**：
+```typescript
+const MUST_INCLUDE_KEYWORDS = [
+  "就是你",          // 3P & BBK 2026 hit
+  "新年贺不玩",      // 班兰华小 (Nonstop CNY)
+  "nonstop cny",     // 班兰华小英文版
+  "money happy",     // 培永
+  "都拿拿",          // 培永
+];
 ```
 
 ---
 
-## 实现效果
+## 3. 搜索优化 - 接近 400 首歌
 
-1. **更干净的歌曲池**：排除所有非马来西亚原创内容
-2. **更高多样性**：从前100首中随机抽取，每次游戏体验不同
-3. **必选热门歌曲**：3P & BBK《就是你》确保参赛
-4. **公平随机配对**：打乱顺序，避免种子选手提前相遇
+**文件**：`supabase/functions/youtube-cny-songs/index.ts`
 
+### 3.1 扩展搜索查询
+
+当前只有 20 个查询，需要扩展至约 40 个以覆盖更多歌曲：
+
+| 新增类别 | 新增查询示例 |
+|---------|-------------|
+| 学校/机构 | `学校 新年歌 2026`, `华小 贺岁 2026` |
+| 更多艺人 | `巧千金 新年歌 2026`, `MY Astro 群星 2026`, `庄群施 2026`, `钟盛忠 新年 2026` |
+| 电台 | `988 新年 2026`, `OneGM 贺岁 2026` |
+| 唱片公司 | `J-Musics 2026`, `Global Music 贺岁 2026` |
+| 本地品牌合作 | `Yeo's CNY 2026`, `Petronas 新年 2026` |
+| 地区搜索 | `Johor CNY song 2026`, `柔佛 新年歌 2026`, `槟城 贺岁 2026` |
+| 2026专属 | `蛇年 新年歌 2026`, `Year of Snake CNY song Malaysia` |
+
+### 3.2 增加分页深度
+
+当前每个查询只搜索 2 页（最多 100 个结果），可增加至 3 页：
+
+```typescript
+const maxPages = 3;  // 从 2 增加到 3
+```
+
+### 3.3 放宽发布日期过滤
+
+当前只搜索 `2025-10-01` 之后发布的视频。可调整为 `2025-09-01` 以捕获更早发布的预热歌曲：
+
+```typescript
+searchUrl.searchParams.set("publishedAfter", "2025-09-01T00:00:00Z");
+```
+
+### 3.4 扩展马来西亚频道白名单
+
+新增更多已知的马来西亚新年歌频道：
+
+```typescript
+const malaysiaChannels = [
+  // ... 现有频道
+  // 学校/教育
+  "华小", "华中", "华文学校", "sjkc", "primary school", "班兰",
+  "新山", "johor bahru", "jb",
+  
+  // 更多艺人
+  "培永", "pui yong", "amberair", "z-chen",
+  
+  // 更多唱片/媒体
+  "j-musics", "one fm", "melody fm",
+];
+```
+
+---
+
+## 实现效果预期
+
+| 指标 | 当前值 | 目标值 |
+|-----|-------|-------|
+| 搜索查询数 | 20 | 40+ |
+| 分页深度 | 2 页 | 3 页 |
+| 预期歌曲数 | ~200 | ~350-400 |
+
+---
+
+## 技术实现步骤
+
+1. **更新副标题** - 修改 `DashboardHeader.tsx`
+2. **扩展必选歌曲** - 修改 `worldCupUtils.ts` 的频道和关键词列表
+3. **优化搜索** - 修改 `youtube-cny-songs/index.ts`：
+   - 新增搜索查询
+   - 增加分页深度
+   - 放宽发布日期
+   - 扩展频道白名单
+
+---
+
+## 修改文件清单
+
+| 文件 | 改动描述 |
+|------|---------|
+| `src/components/dashboard/DashboardHeader.tsx` | 更新副标题文案 |
+| `src/lib/worldCupUtils.ts` | 新增班兰华小和培永的必选规则 |
+| `supabase/functions/youtube-cny-songs/index.ts` | 扩展搜索查询、增加分页、放宽日期、扩展白名单 |
