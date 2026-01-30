@@ -13,28 +13,34 @@ import { ErrorState } from "@/components/dashboard/ErrorState";
  */
 function filterValidSongs(videos: YouTubeVideo[]): YouTubeVideo[] {
   const excludePatterns = [
-    // Taiwan/Taipei related
+    // 台湾/台北相关
     /台北/i, /台湾/i, /taiwan/i, /taipei/i,
+    /最high/i, /新年城/i,
     
-    // Countdown/Gala events
+    // 跨年晚会/演唱会
     /跨年/i, /晚会/i, /演唱会/i, /countdown/i, /gala/i,
     
-    // Compilations/Collections
-    /精选/i, /合辑/i, /经典/i, /collection/i, /compilation/i,
-    /best of/i, /greatest hits/i,
+    // 中国电视台
+    /春晚/i, /cctv/i, /央视/i,
+    /浙江卫视/i, /北京广播/i, /北京卫视/i,
+    /湖南卫视/i, /东方卫视/i, /江苏卫视/i,
+    /卫视/i,
     
-    // Non-original content
+    // 新闻片段
+    /新闻/i, /斋戒月/i, /开销/i, /news/i, /报道/i, /採访/i,
+    
+    // 合集/精选
+    /贺岁歌合集/i, /精选/i, /合辑/i, /经典/i,
+    /collection/i, /compilation/i, /best of/i, /greatest hits/i,
+    
+    // 非原创内容
     /串烧/i, /medley/i, /mix\b/i, /remix/i,
-    
-    // China CCTV Spring Festival Gala
-    /春晚/i, /cctv/i, /央视/i, /卫视/i,
   ];
 
   return videos.filter(video => {
     const title = video.title;
     const channel = video.channelTitle;
     
-    // Exclude videos matching any exclude pattern
     return !excludePatterns.some(pattern => 
       pattern.test(title) || pattern.test(channel)
     );

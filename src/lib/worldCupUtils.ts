@@ -11,6 +11,11 @@ export interface Match {
 
 export type BracketSize = 16 | 32;
 
+// 必选歌曲 - 马来西亚家喻户晓的新年歌
+const MUST_INCLUDE_SONGS = [
+  { keywords: ["就是你", "3p", "bbk"] },
+];
+
 /**
  * Shuffle array using Fisher-Yates algorithm
  */
@@ -25,20 +30,46 @@ function shuffleArray<T>(array: T[]): T[] {
 
 /**
  * Generate initial bracket with random song pairings
+ * - Selects from top 100 songs for variety
+ * - Ensures must-include songs are always selected
  */
 export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Match[] {
-  if (videos.length < size) {
-    throw new Error(`Not enough videos. Need ${size}, got ${videos.length}`);
+  // 扩大候选池至前100首
+  const candidatePool = videos.slice(0, 100);
+  
+  if (candidatePool.length < size) {
+    throw new Error(`Not enough videos. Need ${size}, got ${candidatePool.length}`);
   }
 
-  // Use top N songs (already sorted by view count), then shuffle for random pairings
-  const topVideos = videos.slice(0, size);
-  const selectedVideos = shuffleArray(topVideos);
+  // 1. 找出必选歌曲
+  const mustInclude: YouTubeVideo[] = [];
+  const remaining: YouTubeVideo[] = [];
   
+  for (const video of candidatePool) {
+    const titleLower = video.title.toLowerCase();
+    const isMustInclude = MUST_INCLUDE_SONGS.some(song => 
+      song.keywords.some(kw => titleLower.includes(kw.toLowerCase()))
+    );
+    
+    if (isMustInclude && mustInclude.length < size) {
+      mustInclude.push(video);
+    } else {
+      remaining.push(video);
+    }
+  }
+
+  // 2. 从剩余歌曲中随机补足
+  const shuffledRemaining = shuffleArray(remaining);
+  const neededCount = size - mustInclude.length;
+  const randomPicks = shuffledRemaining.slice(0, neededCount);
+
+  // 3. 合并并打乱配对顺序
+  const selectedVideos = shuffleArray([...mustInclude, ...randomPicks]);
+
+  // 创建对阵表
   const matches: Match[] = [];
   const matchesInFirstRound = size / 2;
 
-  // Create first round matches
   for (let i = 0; i < matchesInFirstRound; i++) {
     matches.push({
       id: `r1-m${i + 1}`,
