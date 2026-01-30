@@ -46,7 +46,19 @@ const BRAND_KEYWORDS: Record<string, string> = {
   
   // 本地艺人/品牌
   "金爷爷": "金爷爷",
+  "金爺爺": "金爷爷",
   "jin ye ye": "金爷爷",
+  
+  // 媒体/娱乐
+  "astro": "Astro",
+  
+  // 咖啡/饮料（补充）
+  "nescafe": "Nescafe",
+  "雀巢咖啡": "Nescafe",
+  
+  // 物流/服务
+  "lalamove": "Lalamove",
+  "啦啦快送": "Lalamove",
   
   // 其他
   "petronas": "Petronas",
