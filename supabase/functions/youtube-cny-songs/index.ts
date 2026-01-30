@@ -489,10 +489,13 @@ serve(async (req) => {
       "卫视", "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视",
       "cctv", "央视", "直播", "live concert", "countdown concert", 
       "new year eve", "gala", "countdown party",
+      "新年城",  // 台北新年城等活动
       
-      // 非马来西亚地区
-      "台湾", "香港", "singapore countdown", "hong kong", "taiwan",
+      // 非马来西亚地区（繁简体）
+      "台湾", "臺灣", "台北", "臺北", "taipei",
+      "香港", "singapore countdown", "hong kong", "taiwan",
       "中国春晚", "北京", "上海", "广州", "深圳",
+      "浙江", "江苏", "湖南", "四川", "山东",  // 中国省份
       
       // 原有国际
       "fireworks", "parade", "bbc", "nbc", "abc", "cbs", "news",
