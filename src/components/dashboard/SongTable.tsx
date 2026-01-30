@@ -231,6 +231,18 @@ export function SongTable({ videos }: SongTableProps) {
                   <p className="mt-1 text-xs text-muted-foreground">
                     {video.channelTitle}
                   </p>
+                  {video.sponsors && video.sponsors.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {video.sponsors.map(brand => (
+                        <span 
+                          key={brand}
+                          className="inline-block px-1.5 py-0.5 text-[10px] bg-accent rounded text-muted-foreground"
+                        >
+                          {brand}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="tabular-nums">{formatNumber(video.viewCount)} 观看</span>
                   </div>
@@ -260,6 +272,7 @@ export function SongTable({ videos }: SongTableProps) {
             <TableHead className="w-12"></TableHead>
             <TableHead className="w-32"></TableHead>
             <TableHead className="text-xs uppercase tracking-wider font-normal text-muted-foreground">歌曲</TableHead>
+            <TableHead className="w-28 text-xs uppercase tracking-wider font-normal text-muted-foreground">品牌</TableHead>
             <TableHead 
               className={`w-28 text-right text-xs uppercase tracking-wider font-normal ${sortableHeaderClass("views")}`}
               onClick={() => handleSort("views")}
@@ -328,6 +341,22 @@ export function SongTable({ videos }: SongTableProps) {
                     {video.channelTitle}
                   </p>
                 </div>
+              </TableCell>
+              <TableCell>
+                {video.sponsors && video.sponsors.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {video.sponsors.map(brand => (
+                      <span 
+                        key={brand}
+                        className="inline-block px-2 py-0.5 text-xs bg-accent rounded-full text-muted-foreground"
+                      >
+                        {brand}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground/30">—</span>
+                )}
               </TableCell>
               <TableCell className="text-right tabular-nums font-medium">
                 {formatNumber(video.viewCount)}
