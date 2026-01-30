@@ -56,6 +56,20 @@ const BRAND_KEYWORDS: Record<string, string> = {
   "digi": "Digi",
   "unifi": "Unifi",
   
+  // 电商
+  "shopee": "Shopee",
+  
+  // 餐饮
+  "pizza hut": "Pizza Hut",
+  "pizzahut": "Pizza Hut",
+  
+  // 护肤/美容
+  "aiken": "Aiken",
+  
+  // 本地艺人/品牌
+  "金爷爷": "金爷爷",
+  "jin ye ye": "金爷爷",
+  
   // 其他
   "petronas": "Petronas",
   "yeo's": "Yeo's",
@@ -484,8 +498,8 @@ serve(async (req) => {
       "fireworks", "parade", "bbc", "nbc", "abc", "cbs", "news",
       "london", "beijing", "sydney", "times square", "new york",
       
-      // 品牌广告
-      "pizza hut", "mcdonald", "kfc", "shopee", "lazada", 
+      // 品牌广告（保留 shopee 和 pizza hut 赞助的新年歌曲）
+      "mcdonald", "kfc", "lazada", 
       "广告", "advertisement", "commercial", "promo",
       
       // 低质量内容

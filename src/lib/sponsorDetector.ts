@@ -34,6 +34,20 @@ const BRAND_KEYWORDS: Record<string, string> = {
   "digi": "Digi",
   "unifi": "Unifi",
   
+  // 电商
+  "shopee": "Shopee",
+  
+  // 餐饮
+  "pizza hut": "Pizza Hut",
+  "pizzahut": "Pizza Hut",
+  
+  // 护肤/美容
+  "aiken": "Aiken",
+  
+  // 本地艺人/品牌
+  "金爷爷": "金爷爷",
+  "jin ye ye": "金爷爷",
+  
   // 其他
   "petronas": "Petronas",
   "yeo's": "Yeo's",
