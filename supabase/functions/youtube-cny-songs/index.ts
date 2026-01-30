@@ -17,6 +17,72 @@ interface YouTubeVideo {
   likeCount: number;
   commentCount: number;
   rankChange?: number | null;
+  sponsors?: string[];
+}
+
+// 品牌关键词映射
+const BRAND_KEYWORDS: Record<string, string> = {
+  // 咖啡/饮料
+  "zus": "ZUS Coffee",
+  "zus coffee": "ZUS Coffee",
+  "亚发": "亚发白咖啡",
+  "ah huat": "亚发白咖啡",
+  "old town": "Old Town",
+  "益昌": "益昌老街",
+  
+  // 食品
+  "loong kee": "Loong Kee",
+  "龙记": "Loong Kee",
+  "mamee": "Mamee",
+  "maggi": "Maggi",
+  "gardenia": "Gardenia",
+  
+  // 零售
+  "watson": "Watsons",
+  "watsons": "Watsons",
+  "guardian": "Guardian",
+  "aeon": "AEON",
+  "mr diy": "MR DIY",
+  
+  // 银行/金融
+  "maybank": "Maybank",
+  "public bank": "Public Bank",
+  "cimb": "CIMB",
+  "rhb": "RHB",
+  
+  // 电信
+  "maxis": "Maxis",
+  "celcom": "Celcom",
+  "digi": "Digi",
+  "unifi": "Unifi",
+  
+  // 其他
+  "petronas": "Petronas",
+  "yeo's": "Yeo's",
+  "f&n": "F&N",
+  "dutch lady": "Dutch Lady",
+};
+
+// 已知视频的精确品牌映射
+const KNOWN_SPONSORS: Record<string, string[]> = {
+  // 可根据实际情况添加
+};
+
+function detectSponsors(videoId: string, title: string, channelTitle: string): string[] {
+  if (KNOWN_SPONSORS[videoId]) {
+    return KNOWN_SPONSORS[videoId];
+  }
+  
+  const searchText = `${title} ${channelTitle}`.toLowerCase();
+  const detected = new Set<string>();
+  
+  for (const [keyword, brand] of Object.entries(BRAND_KEYWORDS)) {
+    if (searchText.includes(keyword.toLowerCase())) {
+      detected.add(brand);
+    }
+  }
+  
+  return Array.from(detected);
 }
 
 interface YouTubeSearchItem {
@@ -170,6 +236,7 @@ async function fetchFromCache(): Promise<{ videos: YouTubeVideo[]; lastUpdated: 
       likeCount: s.like_count,
       commentCount: s.comment_count,
       rankChange,
+      sponsors: detectSponsors(s.id, s.title, s.channel_title),
     };
   });
 
@@ -525,7 +592,7 @@ serve(async (req) => {
     // Sort by views descending
     const sortedVideos = uniqueVideos.sort((a, b) => b.viewCount - a.viewCount);
 
-    // Calculate rank changes
+    // Calculate rank changes and add sponsors
     const videos: YouTubeVideo[] = sortedVideos.map((video, index) => {
       const currentRank = index + 1;
       const previousRank = previousRanks.get(video.id);
@@ -538,6 +605,7 @@ serve(async (req) => {
       return {
         ...video,
         rankChange,
+        sponsors: detectSponsors(video.id, video.title, video.channelTitle),
       };
     });
 

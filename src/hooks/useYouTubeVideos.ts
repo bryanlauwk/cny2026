@@ -11,6 +11,7 @@ export interface YouTubeVideo {
   likeCount: number;
   commentCount: number;
   rankChange?: number | null; // positive = moved up, negative = moved down, 0 = same, null = new
+  sponsors?: string[]; // 赞助品牌列表
 }
 
 interface YouTubeResponse {
