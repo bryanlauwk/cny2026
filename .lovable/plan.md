@@ -1,48 +1,51 @@
 
 
-
-# 过滤非马来西亚跨年晚会影片
-
-## 问题分析
-
-视频 "臺北最High新年城-2026跨年晚會" 未被过滤，原因是：
-- 当前排除列表使用简体"台北"，但该视频使用繁体"臺北"
-- 需要补充更多台湾/中国地区的繁简体关键词
-
----
+# 添加品牌白名单
 
 ## 修改内容
 
-### 文件：`supabase/functions/youtube-cny-songs/index.ts`
+需要在两个文件中同步更新品牌关键词列表：
 
-在 `excludeKeywords` 列表中新增以下关键词：
+### 1. `supabase/functions/youtube-cny-songs/index.ts`（后端）
+
+在 `BRAND_KEYWORDS` 中新增：
 
 ```typescript
-const excludeKeywords = [
-  // 跨年晚会
-  "跨年", "晚会", "演唱会", "春晚", "春节联欢", "联欢晚会",
-  "卫视", "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视",
-  "cctv", "央视", "直播", "live concert", "countdown concert", 
-  "new year eve", "gala", "countdown party",
-  "新年城",  // 新增：过滤台北新年城等活动
+const BRAND_KEYWORDS: Record<string, string> = {
+  // ... 现有内容 ...
   
-  // 非马来西亚地区（繁简体）
-  "台湾", "臺灣", "台北", "臺北",  // 新增繁体
-  "香港", "singapore countdown", "hong kong", "taiwan", "taipei",
-  "中国春晚", "北京", "上海", "广州", "深圳",
-  "浙江", "江苏", "湖南", "四川", "山东",  // 新增：更多中国省份
+  // 本地艺人/品牌（补充繁体）
+  "金爷爷": "金爷爷",
+  "金爺爺": "金爷爷",  // 新增繁体
+  "jin ye ye": "金爷爷",
   
-  // ... 其他保持不变
-];
+  // 媒体/娱乐
+  "astro": "Astro",
+  
+  // 咖啡/饮料（补充）
+  "nescafe": "Nescafe",
+  "雀巢咖啡": "Nescafe",
+  
+  // 物流/服务
+  "lalamove": "Lalamove",
+  "啦啦快送": "Lalamove",
+};
 ```
 
-### 新增关键词清单
+### 2. `src/lib/sponsorDetector.ts`（前端备用）
 
-| 类别 | 新增关键词 |
-|------|-----------|
-| 台湾繁体 | `臺灣`, `臺北`, `taipei` |
-| 活动名称 | `新年城` |
-| 中国省份 | `浙江`, `江苏`, `湖南`, `四川`, `山东` |
+同步更新前端的品牌检测逻辑，保持一致性。
+
+---
+
+## 新增关键词清单
+
+| 品牌 | 关键词 |
+|------|--------|
+| 金爷爺 | `金爺爺`（繁体）|
+| Astro | `astro` |
+| Nescafe | `nescafe`, `雀巢咖啡` |
+| Lalamove | `lalamove`, `啦啦快送` |
 
 ---
 
@@ -50,6 +53,6 @@ const excludeKeywords = [
 
 | 文件 | 改动 |
 |------|------|
-| `supabase/functions/youtube-cny-songs/index.ts` | 在 excludeKeywords 中新增繁体字及更多地区关键词 |
-
+| `supabase/functions/youtube-cny-songs/index.ts` | 在 BRAND_KEYWORDS 中新增 4 个品牌 |
+| `src/lib/sponsorDetector.ts` | 同步更新品牌关键词 |
 
