@@ -35,6 +35,16 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Site logo/credit */}
+      <a 
+        href="https://www.bryanlauwk.fun" 
+        target="_blank" 
+        rel="noopener noreferrer"
+        className="fixed top-4 right-4 z-50 text-xs tracking-wide text-muted-foreground hover:text-foreground transition-colors"
+      >
+        bryanlauwk.fun
+      </a>
+
       {/* Main container with editorial max-width */}
       <div className="container max-w-5xl">
         <DashboardHeader
