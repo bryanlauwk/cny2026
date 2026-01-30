@@ -495,6 +495,12 @@ serve(async (req) => {
       "台湾", "臺灣", "台北", "臺北", "taipei",
       "香港", "singapore countdown", "hong kong", "taiwan",
       "中国春晚", "北京", "上海", "广州", "深圳",
+      
+      // 东南亚其他国家
+      "indonesia", "jakarta", "印尼", "雅加达",
+      "thailand", "bangkok", "泰国", "曼谷", "ไทย",
+      "vietnam", "hanoi", "越南", "河内", "việt nam",
+      "philippines", "manila", "菲律宾", "马尼拉",
       "浙江", "江苏", "湖南", "四川", "山东",  // 中国省份
       
       // 原有国际
