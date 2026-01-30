@@ -13,14 +13,20 @@ export type BracketSize = 16 | 32;
 
 // 必选频道/艺人 - 马来西亚家喻户晓的新年歌手
 const MUST_INCLUDE_CHANNELS = [
-  "threep", "3p", "three p",           // 3P
-  "bbk", "bbk network",                 // BBK  
+  "threep", "3p", "three p",             // 3P
+  "bbk", "bbk network",                   // BBK  
   "1119", "triple1nine", "triple one nine", // 1119 TRIPLE1NINE
+  "班兰华小", "pandan primary",           // 柔佛新山班兰华小
+  "培永", "pui yong",                     // 培永
 ];
 
 // 必选歌曲关键词
 const MUST_INCLUDE_KEYWORDS = [
-  "就是你",  // 3P & BBK 2026 hit
+  "就是你",          // 3P & BBK 2026 hit
+  "新年贺不玩",      // 班兰华小 (Nonstop CNY)
+  "nonstop cny",     // 班兰华小英文版
+  "money happy",     // 培永
+  "都拿拿",          // 培永
 ];
 
 /**

@@ -39,8 +39,8 @@ export function DashboardHeader({
         </h1>
         
         {/* Subtitle */}
-        <p className="mt-6 text-lg md:text-xl text-muted-foreground font-light">
-          谁是 2026 最火新年歌？
+        <p className="mt-6 text-base md:text-lg text-muted-foreground font-light max-w-xl mx-auto leading-relaxed">
+          唐诗只有300首，但今年马来西亚的新年歌竟然有400首。谁是 2026 最火新年歌？
         </p>
         
         {/* Meta info - minimal, elegant */}

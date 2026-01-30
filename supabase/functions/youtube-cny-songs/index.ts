@@ -198,16 +198,24 @@ serve(async (req) => {
     // Get current rankings before fetching new data
     const previousRanks = await getCurrentRankings();
 
-    // Optimized search queries - focused on high-yield Malaysian CNY terms
+    // Optimized search queries - expanded for ~400 Malaysian CNY songs
     const searchQueries = [
+      // 核心马来西亚新年歌搜索
       "新年歌 2026 马来西亚",
       "贺岁歌曲 2026 大马",
       "CNY 2026 Malaysia",
+      "马来西亚 贺岁MV 2026",
+      "大马新年歌曲 2026",
+      
+      // 电视台/电台
       "astro 新年歌 2026",
       "988 贺岁 2026",
       "MY Astro CNY 2026",
-      "马来西亚 贺岁MV 2026",
-      "大马新年歌曲 2026",
+      "melody 电台 2026 新年",
+      "one fm 新年歌 2026",
+      "988 新年 2026",
+      
+      // 经典艺人
       "钟盛忠 2026 新年",
       "小薇 龚柯允 2026",
       "四叶草 Joyce Chu 2026",
@@ -215,11 +223,46 @@ serve(async (req) => {
       "M-Girls 巧千金 2026",
       "阿牛 黄一飞 2026",
       "八大巨星 2026 贺岁",
+      "庄群施 2026 新年",
+      "queenzy 2026 cny",
+      
+      // 新生代/团体
       "3P 2026 新年歌",
+      "BBK 2026 贺岁",
+      "1119 triple1nine 2026",
+      "培永 2026 新年",
+      "pui yong cny 2026",
+      
+      // 唱片公司
       "Global Music Malaysia 2026 CNY",
       "南方唱片 2026 新年",
       "红人 Red People 2026 CNY",
-      "melody 电台 2026 新年",
+      "J-Musics 2026 新年歌",
+      
+      // 学校/机构
+      "学校 新年歌 2026 马来西亚",
+      "华小 贺岁 2026",
+      "班兰华小 新年",
+      "sjkc cny song 2026",
+      
+      // 地区搜索
+      "柔佛 新年歌 2026",
+      "Johor CNY song 2026",
+      "新山 贺岁 2026",
+      "槟城 新年歌 2026",
+      "吉隆坡 贺岁 2026",
+      
+      // 品牌合作
+      "Yeo's CNY 2026 Malaysia",
+      "Petronas 新年 2026",
+      
+      // 蛇年专属
+      "蛇年 新年歌 2026 马来西亚",
+      "Year of Snake CNY song Malaysia 2026",
+      
+      // 通用搜索
+      "Malaysian Chinese New Year song 2026",
+      "lagu tahun baru cina 2026 malaysia",
     ];
 
     const allVideos: Map<string, YouTubeVideo> = new Map();
@@ -232,7 +275,7 @@ serve(async (req) => {
 
       let pageToken: string | undefined = undefined;
       let pagesSearched = 0;
-      const maxPages = 2;
+      const maxPages = 3;
       
       while (pagesSearched < maxPages) {
         try {
@@ -242,7 +285,7 @@ serve(async (req) => {
           searchUrl.searchParams.set("type", "video");
           searchUrl.searchParams.set("maxResults", "50");
           searchUrl.searchParams.set("order", "viewCount");
-          searchUrl.searchParams.set("publishedAfter", "2025-10-01T00:00:00Z");
+          searchUrl.searchParams.set("publishedAfter", "2025-09-01T00:00:00Z");
           searchUrl.searchParams.set("regionCode", "MY");
           searchUrl.searchParams.set("key", YOUTUBE_API_KEY);
           
@@ -393,17 +436,23 @@ serve(async (req) => {
       // Major labels & media
       "astro", "my astro", "988", "melody", "one fm", "era fm", "hitz fm",
       "global music malaysia", "南方唱片", "红人", "red people", "bbk", "bbk network",
+      "j-musics", "j musics",
       
       // Classic CNY artists
       "m-girls", "巧千金", "钟盛忠", "nick钟盛忠", "nick chung", "stella chung",
       "四叶草", "joyce chu", "王雪晶", "crystal ong", "crystal王雪晶",
-      "小薇", "龚柯允", "阿牛", "黄一飞", "八大巨星", "3p",
+      "小薇", "龚柯允", "阿牛", "黄一飞", "八大巨星", "3p", "threep",
       
       // New gen artists
-      "angeline阿妮", "lavender", "pinkypeng", "queenzy庄群施",
+      "angeline阿妮", "lavender", "pinkypeng", "queenzy庄群施", "庄群施",
       "1119", "triple1nine", "金爷爷", "jin ye ye",
       "amberair", "priscilla abby", "z-chen", "郑斌彦", "李佩玲", "曾洁钰",
       "陈芷晴", "翁航中", "颜慧萍", "黄若熙", "刘汉杰", "韩晓嗳",
+      "培永", "pui yong",
+      
+      // Schools & institutions
+      "华小", "华中", "华文学校", "sjkc", "primary school", "班兰华小",
+      "新山", "johor bahru", "jb",
       
       // Brands & agencies
       "astro小太阳", "sunbest", "yeo's", "f&n", "petronas",
