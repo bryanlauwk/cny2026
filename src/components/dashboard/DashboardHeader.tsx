@@ -49,7 +49,7 @@ export function DashboardHeader({
           {lastUpdated && (
             <>
               <span className="w-1 h-1 rounded-full bg-border" />
-              <span>{formatTimeAgo(lastUpdated)}</span>
+              <span>上次更新：{formatTimeAgo(lastUpdated)}</span>
             </>
           )}
         </div>
