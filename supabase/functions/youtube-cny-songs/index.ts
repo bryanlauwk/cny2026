@@ -368,7 +368,7 @@ serve(async (req) => {
 
       let pageToken: string | undefined = undefined;
       let pagesSearched = 0;
-      const maxPages = 3;
+      const maxPages = 1; // 优化配额：从 3 降至 1，每日刷新消耗约 6,000 单位
       
       while (pagesSearched < maxPages) {
         try {
