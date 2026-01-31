@@ -299,6 +299,8 @@ serve(async (req) => {
       "CNY 2026 Malaysia",
       "马来西亚 贺岁MV 2026",
       "大马新年歌曲 2026",
+      "马来西亚新年歌 2026",
+      "2026 贺岁专辑 马来西亚",
       
       // 电视台/电台
       "astro 新年歌 2026",
@@ -307,6 +309,10 @@ serve(async (req) => {
       "melody 电台 2026 新年",
       "one fm 新年歌 2026",
       "988 新年 2026",
+      "8TV 新年 2026",
+      "NTV7 贺岁 2026",
+      "Astro小太阳 2026",
+      "AEC新年 2026",
       
       // 经典艺人
       "钟盛忠 2026 新年",
@@ -318,44 +324,102 @@ serve(async (req) => {
       "八大巨星 2026 贺岁",
       "庄群施 2026 新年",
       "queenzy 2026 cny",
+      "Angeline阿妮 2026",
+      "Lavender 2026 CNY",
+      "韩晓嗳 2026 新年",
+      "刘汉杰 2026 贺岁",
+      "曾洁钰 2026 新年",
+      "李佩玲 2026 贺岁",
+      "郑斌彦 2026 新年",
+      "陈芷晴 2026 CNY",
+      "翁航中 2026 新年",
+      "颜慧萍 2026 贺岁",
+      "黄若熙 2026 新年",
+      "Priscilla Abby 2026 CNY",
+      "Z-Chen 2026 新年",
+      "AmberAir 2026 CNY",
       
       // 新生代/团体
       "3P 2026 新年歌",
       "BBK 2026 贺岁",
+      "BBK Network 2026",
       "1119 triple1nine 2026",
       "培永 2026 新年",
       "pui yong cny 2026",
+      "金爷爷 2026 新年",
+      "Jin Ye Ye 2026 CNY",
+      "就是你 2026",
       
       // 唱片公司
       "Global Music Malaysia 2026 CNY",
       "南方唱片 2026 新年",
       "红人 Red People 2026 CNY",
       "J-Musics 2026 新年歌",
+      "Star Planet 2026 CNY",
+      "Rock Records Malaysia 2026",
       
       // 学校/机构
       "学校 新年歌 2026 马来西亚",
       "华小 贺岁 2026",
       "班兰华小 新年",
+      "班兰华小 2026",
       "sjkc cny song 2026",
+      "华文学校 新年歌 2026",
+      "华小合唱团 2026",
+      "新年贺不玩",
+      "Nonstop CNY",
       
       // 地区搜索
       "柔佛 新年歌 2026",
       "Johor CNY song 2026",
       "新山 贺岁 2026",
+      "JB 新年歌 2026",
       "槟城 新年歌 2026",
+      "Penang CNY 2026",
       "吉隆坡 贺岁 2026",
+      "KL CNY song 2026",
+      "怡保 新年歌 2026",
+      "马六甲 贺岁 2026",
+      "砂拉越 新年歌 2026",
+      "沙巴 贺岁 2026",
+      "霹雳 新年歌 2026",
+      "雪兰莪 贺岁 2026",
       
       // 品牌合作
       "Yeo's CNY 2026 Malaysia",
       "Petronas 新年 2026",
+      "Shopee CNY 2026 Malaysia",
+      "Watsons 新年 2026",
+      "ZUS Coffee CNY 2026",
+      "Astro贺岁MV 2026",
       
       // 蛇年专属
       "蛇年 新年歌 2026 马来西亚",
       "Year of Snake CNY song Malaysia 2026",
+      "蛇年吉祥 2026",
+      "金蛇献瑞 2026",
+      
+      // 歌曲类型
+      "新年舞曲 2026 马来西亚",
+      "贺岁快歌 2026",
+      "新春慢歌 2026 大马",
+      "儿童新年歌 2026 马来西亚",
+      "新年童谣 2026",
       
       // 通用搜索
       "Malaysian Chinese New Year song 2026",
       "lagu tahun baru cina 2026 malaysia",
+      "Malaysia CNY MV 2026",
+      "大马贺岁MV 2026",
+      "马年新年歌 2026",
+      
+      // 热门关键词
+      "都拿拿 2026",
+      "Money Happy 2026",
+      "恭喜发财 2026 马来西亚",
+      "财神到 2026 大马",
+      "红包拿来 2026",
+      "新年快乐 2026 马来西亚",
     ];
 
     const allVideos: Map<string, YouTubeVideo> = new Map();

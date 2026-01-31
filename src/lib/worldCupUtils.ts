@@ -18,6 +18,13 @@ const MUST_INCLUDE_CHANNELS = [
   "1119", "triple1nine", "triple one nine", // 1119 TRIPLE1NINE
   "班兰华小", "pandan primary",           // 柔佛新山班兰华小
   "培永", "pui yong",                     // 培永
+  "astro", "my astro",                    // Astro
+  "988",                                   // 988电台
+  "金爷爷", "jin ye ye",                  // 金爷爷
+  "钟盛忠", "nick chung",                 // Nick钟盛忠
+  "王雪晶", "crystal ong",                // Crystal王雪晶
+  "四叶草", "joyce chu",                  // Joyce Chu四叶草
+  "庄群施", "queenzy",                    // Queenzy庄群施
 ];
 
 // 必选歌曲关键词
@@ -28,6 +35,10 @@ const MUST_INCLUDE_KEYWORDS = [
   "money happy",     // 培永
   "都拿拿",          // 培永
 ];
+
+// 爆款/热门歌曲识别阈值
+const VIRAL_RANK_JUMP = 10;     // 排名上升超过10位视为爆款
+const MIN_VIEWS_FOR_VIRAL = 100000; // 爆款最低观看数
 
 /**
  * Shuffle array using Fisher-Yates algorithm
@@ -42,9 +53,26 @@ function shuffleArray<T>(array: T[]): T[] {
 }
 
 /**
+ * 识别爆款/热门歌曲
+ * - 排名快速上升（rankChange >= 10）
+ * - 观看数超过阈值
+ */
+function identifyViralSongs(videos: YouTubeVideo[]): YouTubeVideo[] {
+  return videos.filter(video => {
+    const hasHighRankJump = video.rankChange !== null && 
+                            video.rankChange !== undefined && 
+                            video.rankChange >= VIRAL_RANK_JUMP;
+    const hasEnoughViews = video.viewCount >= MIN_VIEWS_FOR_VIRAL;
+    
+    return hasHighRankJump && hasEnoughViews;
+  });
+}
+
+/**
  * Generate initial bracket with random song pairings
  * - Selects from top 100 songs for variety
  * - Ensures must-include songs are always selected
+ * - Prioritizes viral/trending songs
  */
 export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Match[] {
   // 扩大候选池至前100首
@@ -54,11 +82,26 @@ export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Matc
     throw new Error(`Not enough videos. Need ${size}, got ${candidatePool.length}`);
   }
 
+  // 0. 先找出爆款歌曲（排名快速上升）
+  const viralSongs = identifyViralSongs(candidatePool);
+  console.log(`Found ${viralSongs.length} viral songs for World Cup`);
+
   // 1. 找出必选歌曲（按频道或关键词匹配）
   const mustInclude: YouTubeVideo[] = [];
   const remaining: YouTubeVideo[] = [];
+  const addedIds = new Set<string>();
+  
+  // 先添加爆款歌曲
+  for (const video of viralSongs) {
+    if (mustInclude.length < size && !addedIds.has(video.id)) {
+      mustInclude.push(video);
+      addedIds.add(video.id);
+    }
+  }
   
   for (const video of candidatePool) {
+    if (addedIds.has(video.id)) continue;
+    
     const titleLower = video.title.toLowerCase();
     const channelLower = video.channelTitle.toLowerCase();
     
@@ -76,7 +119,8 @@ export function generateBracket(videos: YouTubeVideo[], size: BracketSize): Matc
     
     if (isMustInclude && mustInclude.length < size) {
       mustInclude.push(video);
-    } else {
+      addedIds.add(video.id);
+    } else if (!addedIds.has(video.id)) {
       remaining.push(video);
     }
   }
