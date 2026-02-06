@@ -1,11 +1,21 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+const ALLOWED_ORIGINS = [
+  "https://cny2026.lovable.app",
+  "http://localhost:8080",
+  "http://localhost:5173",
+];
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
+  };
+}
 
 interface YouTubeVideo {
   id: string;
@@ -278,6 +288,7 @@ function isQuotaExceeded(errorBody: string): boolean {
 }
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -764,7 +775,7 @@ serve(async (req) => {
     const normalizeTitle = (title: string): string => {
       return title
         .toLowerCase()
-        .replace(/[【】\[\]()（）《》\-–—「」『』]/g, " ")
+        .replace(/[【】[\]()（）《》\-–—「」『』]/g, " ")
         .replace(/20\d{2}/g, "")
         .replace(/official\s*(mv|video|music video)/gi, "")
         .replace(/mv|m\/v/gi, "")

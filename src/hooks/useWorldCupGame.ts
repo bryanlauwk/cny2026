@@ -96,7 +96,7 @@ export function useWorldCupGame() {
       const completedCount = prev.completedMatchesCount + 1;
 
       // Track semi-final losers for 4th place display
-      let newSemiFinalLosers = [...prev.semiFinalLosers];
+      const newSemiFinalLosers = [...prev.semiFinalLosers];
       if (prev.currentRound === prev.totalRounds - 1) {
         newSemiFinalLosers.push(loser);
       }
