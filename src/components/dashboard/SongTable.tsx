@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Eye, ThumbsUp, MessageSquare, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -20,6 +20,7 @@ import {
 import { formatNumber } from "@/lib/formatters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { TrendIndicator } from "./TrendIndicator";
+import { VideoPreviewDialog } from "./VideoPreviewDialog";
 import type { YouTubeVideo } from "@/hooks/useYouTubeVideos";
 
 interface SongTableProps {
@@ -36,6 +37,7 @@ export function SongTable({ videos }: SongTableProps) {
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [selectedVideo, setSelectedVideo] = useState<YouTubeVideo | null>(null);
   const isMobile = useIsMobile();
 
   const sortedVideos = useMemo(() => {
@@ -198,7 +200,8 @@ export function SongTable({ videos }: SongTableProps) {
           {paginatedVideos.map((video, index) => (
             <article
               key={video.id}
-              className="group"
+              className="group cursor-pointer active:bg-accent/50 rounded-lg p-2 -mx-2 transition-colors"
+              onClick={() => setSelectedVideo(video)}
             >
               <div className="flex gap-4">
                 {/* Rank */}
@@ -211,8 +214,8 @@ export function SongTable({ videos }: SongTableProps) {
                   )}
                 </div>
 
-                {/* Thumbnail */}
-                <div className="w-28 flex-shrink-0 overflow-hidden rounded">
+                {/* Thumbnail with play overlay */}
+                <div className="w-28 flex-shrink-0 overflow-hidden rounded relative">
                   <AspectRatio ratio={16 / 9}>
                     <img
                       src={video.thumbnail}
@@ -221,6 +224,9 @@ export function SongTable({ videos }: SongTableProps) {
                       loading="lazy"
                     />
                   </AspectRatio>
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                    <Play className="h-6 w-6 text-white fill-white" />
+                  </div>
                 </div>
 
                 {/* Content */}
@@ -258,6 +264,13 @@ export function SongTable({ videos }: SongTableProps) {
             <PaginationControls />
           </div>
         )}
+
+        {/* Video Preview Dialog */}
+        <VideoPreviewDialog
+          video={selectedVideo}
+          open={!!selectedVideo}
+          onOpenChange={(open) => !open && setSelectedVideo(null)}
+        />
       </div>
     );
   }
@@ -306,7 +319,8 @@ export function SongTable({ videos }: SongTableProps) {
           {paginatedVideos.map((video, index) => (
             <TableRow 
               key={video.id} 
-              className="group border-b border-border/50 hover:bg-accent/30 transition-colors"
+              className="group border-b border-border/50 hover:bg-accent/30 transition-colors cursor-pointer"
+              onClick={() => setSelectedVideo(video)}
             >
               <TableCell className="text-center">
                 <span className="text-xl font-light tabular-nums text-muted-foreground group-hover:text-foreground transition-colors">
@@ -321,7 +335,7 @@ export function SongTable({ videos }: SongTableProps) {
                 )}
               </TableCell>
               <TableCell>
-                <div className="w-28 overflow-hidden rounded">
+                <div className="w-28 overflow-hidden rounded relative">
                   <AspectRatio ratio={16 / 9}>
                     <img
                       src={video.thumbnail}
@@ -330,6 +344,9 @@ export function SongTable({ videos }: SongTableProps) {
                       loading="lazy"
                     />
                   </AspectRatio>
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Play className="h-8 w-8 text-white fill-white" />
+                  </div>
                 </div>
               </TableCell>
               <TableCell>
@@ -378,6 +395,13 @@ export function SongTable({ videos }: SongTableProps) {
           <PaginationControls />
         </div>
       )}
+
+      {/* Video Preview Dialog */}
+      <VideoPreviewDialog
+        video={selectedVideo}
+        open={!!selectedVideo}
+        onOpenChange={(open) => !open && setSelectedVideo(null)}
+      />
     </div>
   );
 }

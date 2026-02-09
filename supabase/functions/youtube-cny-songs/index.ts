@@ -420,6 +420,46 @@ serve(async (req) => {
       "财神到 2026 大马",
       "红包拿来 2026",
       "新年快乐 2026 马来西亚",
+      
+      // === 媒体/报章 ===
+      "南洋商报 新年歌 2026",
+      "马力马力Home 2026",
+      "dmcGO 贺岁 2026",
+      "星洲日报 新年 2026",
+      "中国报 贺岁 2026",
+      "TVBI 新年 2026",
+      "呢个新年好紧要 2026",
+      
+      // === 学校 - 扩展 ===
+      "育民小学 新年歌 2026",
+      "SJKC Yok Bin CNY 2026",
+      "务德华小 贺岁 2026",
+      "坤成中学 新年 2026",
+      "尊孔中学 贺岁 2026",
+      "宽柔中学 新年歌 2026",
+      "钟灵中学 贺岁 2026",
+      "韩江中学 新年 2026",
+      "培风中学 贺岁 2026",
+      "循人中学 新年歌 2026",
+      "独中 贺岁 2026",
+      "华小合唱团 新年歌 2026",
+      
+      // === 特定歌曲名称 ===
+      "来马过新年 2026",
+      "福气马上来 2026",
+      "小妹祝你发大财 2026",
+      "健康过好年 2026",
+      "幸福密码 2026",
+      
+      // === 艺人搜索 ===
+      "韩晓嗳 新年 2026",
+      "Bingyen 贺岁 2026",
+      "郑源隆 新年歌 2026",
+      "黄明志 新年 2026",
+      "小凤凤 贺岁 2026",
+      "谢采妘 新年 2026",
+      "龙飘飘 贺岁 2026",
+      "刘珺儿 新年 2026",
     ];
 
     const allVideos: Map<string, YouTubeVideo> = new Map();
@@ -599,33 +639,119 @@ serve(async (req) => {
     
     // Malaysian channels whitelist (labels, artists, media, brands)
     const malaysiaChannels = [
-      // Major labels & media
+      // === 主流媒体 ===
       "astro", "my astro", "988", "melody", "one fm", "era fm", "hitz fm",
-      "global music malaysia", "南方唱片", "红人", "red people", "bbk", "bbk network",
-      "j-musics", "j musics",
+      "8tv", "ntv7", "tv2", "tv3", "rtm", "bernama",
       
-      // Classic CNY artists
+      // === 报章媒体 ===
+      "南洋商报", "nanyang siang pau", "nanyang",
+      "星洲日报", "sin chew", "sinchew",
+      "中国报", "china press", "chinapress",
+      "东方日报", "oriental daily",
+      "光明日报", "guang ming",
+      "光华日报", "kwong wah",
+      
+      // === 网络媒体 ===
+      "dmcgo", "dmc go", "tvbi", "tvbi malaysia",
+      "gempak", "says", "r.age", "world of buzz", "rojak daily",
+      
+      // === 唱片公司 ===
+      "global music malaysia", "南方唱片", "红人", "red people",
+      "bbk", "bbk network", "j-musics", "j musics",
+      "star planet", "rock records malaysia", "种子音乐",
+      "jvr music", "海蝶音乐", "hummingbirds",
+      "universal malaysia", "warner malaysia", "sony malaysia",
+      
+      // === 经典贺岁艺人 ===
       "m-girls", "巧千金", "钟盛忠", "nick钟盛忠", "nick chung", "stella chung",
       "四叶草", "joyce chu", "王雪晶", "crystal ong", "crystal王雪晶",
       "小薇", "龚柯允", "阿牛", "黄一飞", "八大巨星", "3p", "threep",
+      "小凤凤", "谢采妘", "龙飘飘", "龙鸾凤", "凌凤", "陈雪芬", "罗宾",
+      "刘珺儿", "马伟豪", "邓智彰", "陈慧恬", "颜培珊", "黄美诗",
       
-      // New gen artists
+      // === 新生代艺人 ===
       "angeline阿妮", "lavender", "pinkypeng", "queenzy庄群施", "庄群施",
       "1119", "triple1nine", "金爷爷", "jin ye ye",
-      "amberair", "priscilla abby", "z-chen", "郑斌彦", "李佩玲", "曾洁钰",
-      "陈芷晴", "翁航中", "颜慧萍", "黄若熙", "刘汉杰", "韩晓嗳",
+      "amberair", "priscilla abby", "z-chen", "李佩玲", "曾洁钰",
+      "陈芷晴", "翁航中", "颜慧萍", "黄若熙", "刘汉杰",
       "培永", "pui yong",
       
-      // Schools & institutions
-      "华小", "华中", "华文学校", "sjkc", "primary school", "班兰华小",
-      "新山", "johor bahru", "jb",
+      // === 用户指定艺人 ===
+      "韩晓嗳", "han xiao ai", "hanxiaoai",
+      "bingyen", "bingyen郑斌彦", "郑斌彦",
+      "郑源隆", "zheng yuan long",
+      "rax王郑浚仁", "rax wong", "xair彭诩越", "xair peng",
       
-      // Brands & agencies
+      // === 网红/创作者 ===
+      "黄明志", "namewee", "阿fai", "jinnyboy", "jinnyboyTV",
+      "dankhoo", "dankhooproductions", "麦可思", "mikeychenkl",
+      "omsofficial", "cody hong", "林大咏", "吴天瑜", "张棋惠",
+      "朱浩仁", "林德荣", "杨宝贝", "邓壹龄", "温慧茵", "juztin lan",
+      
+      // === 童星/儿童组合 ===
+      "q-genz", "qgenz", "小天使", "little angels", "小天王", "小天后",
+      "童歌会", "儿童合唱团", "kids choir",
+      "mskuan", "jestinna kuan",
+      
+      // === 学校 - 雪隆区 ===
+      "坤成", "kuen cheng", "坤成中学",
+      "尊孔", "confucian", "尊孔中学",
+      "循人", "tsun jin", "循人中学",
+      "班兰华小", "sjkc pandan", "pandan jaya",
+      "吉隆坡中华", "chung hwa kl",
+      "滨华", "pin hwa",
+      
+      // === 学校 - 柔佛区 ===
+      "宽柔", "foon yew", "宽柔中学",
+      "新山华小", "jb chinese school",
+      "古来华小", "kulai",
+      "笨珍培群", "peiqun",
+      "昔加末", "segamat",
+      "居銮中华", "kluang",
+      "峇株华仁", "batu pahat",
+      
+      // === 学校 - 槟城区 ===
+      "槟华", "penang chinese girls",
+      "钟灵", "chung ling",
+      "韩江", "han chiang",
+      "菩提", "phor tay",
+      
+      // === 学校 - 霹雳区 ===
+      "培南", "poi lam",
+      "深斋", "shen jai",
+      "育才", "yuk choy",
+      "霹雳女中", "anderson",
+      
+      // === 学校 - 马六甲 ===
+      "育民小学", "yok bin", "sjkc yok bin",
+      "培风", "pay fong", "培风中学",
+      "甲华", "chia hwa",
+      "育华", "yu hua",
+      
+      // === 学校 - 其他州属 ===
+      "务德华小", "wu teck", "sjkc wu teck",
+      "兴华", "hin hua", "兴华中学",
+      "光华", "kong hwa",
+      "培民", "pei min",
+      "中华华小", "chung hua", "chung hwa",
+      "崇正", "tshung tsin",
+      "砂拉越中华", "sarawak",
+      
+      // === 通用学校关键词 ===
+      "华小", "华中", "独中", "华文学校", "sjkc", "smjk",
+      "primary school", "secondary school", "合唱团",
+      
+      // === 品牌/赞助商 ===
       "astro小太阳", "sunbest", "yeo's", "f&n", "petronas",
-      "8tv", "ntv7", "tv3", "媒体娱乐", "ringgit", "astria",
+      "媒体娱乐", "ringgit", "astria",
       
-      // General Malaysian identifiers
-      "malaysia", "malaysian", "大马", "马来西亚"
+      // === 地区标识 ===
+      "malaysia", "malaysian", "大马", "马来西亚",
+      "新山", "johor bahru", "jb", "柔佛",
+      "槟城", "penang", "怡保", "ipoh",
+      "马六甲", "melaka", "malacca",
+      "沙巴", "sabah", "砂拉越", "sarawak",
+      "雪兰莪", "selangor", "吉隆坡", "kuala lumpur", "kl"
     ];
     
     // CNY-related keywords
