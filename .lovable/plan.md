@@ -1,142 +1,54 @@
 
 
-# 添加排行榜歌曲点击预览功能
+# 冻结排行榜 — 停止更新，保留浏览
 
-## 当前状态
+## 背景
 
-排行榜 (`SongTable.tsx`) 目前只是静态展示歌曲信息，没有任何点击交互：
-- 缩略图：静态图片
-- 歌曲标题：静态文字
-- 没有播放按钮或链接
-
----
-
-## 实现方案
-
-### 方案选择
-
-| 方案 | 优点 | 缺点 |
-|------|------|------|
-| **A. 弹窗内嵌播放** | 不跳转，体验流畅 | 需要 Dialog 组件 |
-| B. 新窗口打开 YouTube | 实现简单 | 跳离应用 |
-| C. 底部迷你播放器 | 可边看榜单边听歌 | 实现复杂 |
-
-**推荐方案 A**：点击歌曲后弹出对话框，内嵌 YouTube 播放器预览。
+农历新年已结束，排行榜数据不再需要每日更新。需要：
+1. 停止每日自动刷新（cron job）
+2. 将最后更新日期设为 2026年3月1日
+3. Edge Function 改为直接返回缓存数据（不再调用 YouTube API）
+4. 页面显示绝对日期而非相对时间
 
 ---
 
-## 用户体验设计
+## 修改内容
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│  排行榜                                                      │
-├─────────────────────────────────────────────────────────────┤
-│  1 │ 🖼️ │ 新年行好运 - 3P          │ 17.5M 观看              │
-│    │ ▶️ │ SHOPEE Malaysia          │                         │  ← 悬停显示播放图标
-├─────────────────────────────────────────────────────────────┤
-│  2 │ 🖼️ │ 时光大耳窿 - 3P          │ 15.0M 观看              │
-│    │ ▶️ │ 亚发白咖啡               │                         │  ← 点击打开预览
-└─────────────────────────────────────────────────────────────┘
-                              ↓
-                          点击歌曲
-                              ↓
-┌─────────────────────────────────────────────────────────────┐
-│  ╭─────────────────────────────────────╮                    │
-│  │         YouTube 内嵌播放器          │  ← 弹窗 Dialog       │
-│  │    ┌───────────────────────────┐    │                    │
-│  │    │                           │    │                    │
-│  │    │     🎬 Video Player       │    │                    │
-│  │    │                           │    │                    │
-│  │    └───────────────────────────┘    │                    │
-│  │                                     │                    │
-│  │  新年行好运                          │                    │
-│  │  SHOPEE Malaysia · 17.5M 观看       │                    │
-│  │                                     │                    │
-│  │  [在 YouTube 打开]                   │  ← 外链按钮         │
-│  ╰─────────────────────────────────────╯                    │
-└─────────────────────────────────────────────────────────────┘
+### 1. 停止 cron 定时任务
+
+通过 SQL 取消 `refresh-cny-songs-daily` 定时任务，不再每天凌晨调用 Edge Function。
+
+```sql
+SELECT cron.unschedule('refresh-cny-songs-daily');
 ```
 
----
+### 2. 更新数据库最后更新时间
 
-## 技术实现
+将 `cache_metadata` 中的 `last_updated` 设为 2026-03-01。
 
-### 新增组件
+```sql
+UPDATE cache_metadata SET last_updated = '2026-03-01T00:00:00+08:00' WHERE id = 'cny_songs';
+```
 
-**`src/components/dashboard/VideoPreviewDialog.tsx`**
+### 3. 简化 Edge Function（只返回缓存）
+
+修改 `supabase/functions/youtube-cny-songs/index.ts`：将 `serve` 处理函数简化为直接调用 `fetchFromCache()` 返回数据，不再执行 YouTube API 搜索。保留 `fetchFromCache` 和 `detectSponsors` 等辅助函数。
+
+### 4. 显示绝对日期
+
+**`src/lib/formatters.ts`** — 添加绝对日期格式化函数：
 
 ```typescript
-interface VideoPreviewDialogProps {
-  video: YouTubeVideo | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+export function formatDateFull(dateString: string): string {
+  return new Date(dateString).toLocaleDateString("zh-MY", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 }
 ```
 
-功能：
-- 使用 Radix Dialog 组件
-- 内嵌 YouTube iframe 播放器
-- 显示歌曲标题、频道、观看数
-- 提供「在 YouTube 打开」外链按钮
-
-### 修改组件
-
-**`src/components/dashboard/SongTable.tsx`**
-
-1. 添加状态管理选中的视频：
-```typescript
-const [selectedVideo, setSelectedVideo] = useState<YouTubeVideo | null>(null);
-```
-
-2. 桌面端：让整行可点击
-```typescript
-<TableRow 
-  onClick={() => setSelectedVideo(video)}
-  className="cursor-pointer ..."
->
-```
-
-3. 缩略图添加播放图标覆盖层：
-```typescript
-<div className="relative group">
-  <img src={video.thumbnail} ... />
-  <div className="absolute inset-0 flex items-center justify-center 
-                  bg-black/30 opacity-0 group-hover:opacity-100 transition">
-    <Play className="h-8 w-8 text-white" />
-  </div>
-</div>
-```
-
-4. 移动端：让整个卡片可点击
-
-5. 在组件底部渲染 Dialog：
-```typescript
-<VideoPreviewDialog 
-  video={selectedVideo}
-  open={!!selectedVideo}
-  onOpenChange={(open) => !open && setSelectedVideo(null)}
-/>
-```
-
----
-
-## YouTube 内嵌播放器
-
-使用标准 YouTube embed URL：
-
-```typescript
-const embedUrl = `https://www.youtube.com/embed/${video.id}?autoplay=1&rel=0`;
-```
-
-iframe 配置：
-```html
-<iframe
-  src={embedUrl}
-  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
-  allowFullScreen
-  className="w-full aspect-video"
-/>
-```
+**`src/components/dashboard/DashboardHeader.tsx`** — 将 `formatTimeAgo` 改为 `formatDateFull`，标签从"上次更新"改为"最后更新"。
 
 ---
 
@@ -144,14 +56,14 @@ iframe 配置：
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `src/components/dashboard/VideoPreviewDialog.tsx` | 新增 | 视频预览弹窗组件 |
-| `src/components/dashboard/SongTable.tsx` | 修改 | 添加点击事件和播放图标 |
-
----
+| 数据库 cron job | 删除 | 取消每日定时刷新 |
+| 数据库 cache_metadata | 更新 | 设置 last_updated 为 3月1日 |
+| `supabase/functions/youtube-cny-songs/index.ts` | 简化 | 只返回缓存数据 |
+| `src/lib/formatters.ts` | 添加 | `formatDateFull` 函数 |
+| `src/components/dashboard/DashboardHeader.tsx` | 修改 | 显示绝对日期 |
 
 ## 预期效果
 
-- **桌面端**：悬停歌曲行时显示播放图标，点击任意位置打开预览
-- **移动端**：点击歌曲卡片打开预览
-- **预览弹窗**：自动播放视频，显示歌曲信息，可全屏或跳转 YouTube
-
+- 页面显示 "最后更新：2026年3月1日"
+- 排行榜数据保持冻结，用户仍可正常浏览
+- 不再消耗 YouTube API 配额
