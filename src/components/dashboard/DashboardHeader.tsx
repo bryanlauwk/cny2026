@@ -1,4 +1,4 @@
-import { formatTimeAgo } from "@/lib/formatters";
+import { formatDateFull } from "@/lib/formatters";
 import horseInk from "@/assets/horse-ink.png";
 
 interface DashboardHeaderProps {
@@ -49,7 +49,7 @@ export function DashboardHeader({
           {lastUpdated && (
             <>
               <span className="w-1 h-1 rounded-full bg-border" />
-              <span>上次更新：{formatTimeAgo(lastUpdated)}</span>
+              <span>最后更新：{formatDateFull(lastUpdated)}</span>
             </>
           )}
         </div>

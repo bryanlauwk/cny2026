@@ -19,6 +19,14 @@ export function formatDate(dateString: string): string {
   });
 }
 
+export function formatDateFull(dateString: string): string {
+  return new Date(dateString).toLocaleDateString("zh-MY", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
 export function formatTimeAgo(dateString: string): string {
   const now = new Date();
   const date = new Date(dateString);
